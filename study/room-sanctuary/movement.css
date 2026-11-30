@@ -1,0 +1,170 @@
+.rose-floor, .rose-atmosphere, .rose-pose-stage, .rose-pose-fx, .rose-furnishings {
+  position: absolute;
+  inset: 0;
+}
+.rose-floor { z-index: 1; touch-action: manipulation; }
+.rose-atmosphere, .rose-pose-stage, .rose-furnishings { pointer-events: none; }
+.rose-atmosphere { overflow: hidden; }
+.rose-atmosphere-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rose-floor-ripple {
+  position: absolute; width: 65px; height: 24px; pointer-events: none; opacity: 0;
+  border: 1px solid #edcd94; border-radius: 50%;
+  box-shadow: 0 0 6px #dfab6555, inset 0 0 5px #edce8d44;
+}
+.rose-hearth-glow {
+  position: absolute; left: 925px; top: 266px; width: 181px; height: 173px;
+  background: radial-gradient(ellipse, rgba(255,149,48,.3), rgba(240,97,36,.1) 40%, transparent 72%);
+  mix-blend-mode: screen; animation: rose-firelight 3.7s ease-in-out infinite alternate;
+}
+.rose-window-rain {
+  position: absolute; left: 527px; top: 52px; width: 291px; height: 279px;
+  overflow: hidden; opacity: .32;
+  clip-path: polygon(0 62%, 16% 45%, 37% 10%, 50% 0%, 62% 9%, 80% 44%, 100% 62%, 100% 98%, 0 98%);
+}
+.rose-window-rain::after {
+  content: ''; position: absolute; inset: -64px -64px 0;
+  background-image: linear-gradient(105deg, transparent 46%, rgba(177,199,219,.36) 49%, transparent 53%);
+  background-size: 59px 64px;
+  mask-image: repeating-linear-gradient(96deg, transparent 0 42px, black 47px 51px, transparent 55px 91px);
+  animation: rose-rain 1.1s linear infinite;
+}
+.rose-atmosphere[data-weather="storm"] .rose-window-rain { opacity: .52; }
+.rose-atmosphere[data-weather="snow"] .rose-window-rain {
+  background: radial-gradient(ellipse at top, #dbe9f2, transparent 75%);
+}
+.rose-atmosphere[data-weather="clear"] .rose-window-rain {
+  background: radial-gradient(ellipse at top, #7a82c4, transparent 75%);
+}
+.rose-atmosphere:is([data-weather="clear"],[data-weather="snow"]) .rose-window-rain::after { display: none; }
+.rose-horn-notes { display: none; position: absolute; left: 1149px; top: 688px; }
+.rose-horn-notes.rose-playing { display: block; }
+.rose-note {
+  position: absolute; font: 24px Georgia, serif; color: #ebc986;
+  text-shadow: 0 0 9px #cf905d; opacity: 0; animation: rose-melody 4.8s var(--note-time) linear infinite;
+}
+.rose-walker { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.rose-walker-art {
+  position: absolute; left: -62px; bottom: 0; width: 124px; height: 126px;
+  filter: brightness(.90) contrast(1.04);
+}
+.rose-shadow, .rose-shadow::after {
+  position: absolute; left: -34px; bottom: -4px; width: 68px; height: 15px;
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(15,6,11,.65), transparent 71%);
+}
+.rose-shadow::after { content: ''; left: 14px; bottom: 1px; width: 40px; height: 9px; background: #150e0ba6; filter: blur(2px); }
+.rose-walking:not(.rose-has-walk-sheet) .rose-walker-art { animation: rose-footfall .37s ease-in-out infinite alternate; }
+.rose-walking .rose-shadow { animation: rose-contact .37s ease-in-out infinite alternate; }
+.rose-walker[hidden], .rose-pose-stage[hidden] { display: none; }
+.rose-pose-sprite, .rose-pose-overlay { position: absolute; }
+.rose-pose-sprite { filter: brightness(.90) contrast(1.04); }
+.rose-pose-fx > i { display: none; position: absolute; }
+.rose-pose-stage[data-pose="tea"] .rose-tea-steam {
+  display: block; left: 339px; top: 621px; width: 7px; height: 14px;
+  border-radius: 45% 65% 55% 40%; box-shadow: inset 1.5px 0 #fff1d6; filter: blur(.8px);
+  animation: rose-tea-steam 3.8s linear var(--rise-delay) infinite;
+}
+.rose-pose-stage[data-pose="bed"] .rose-sleep-glyph {
+  display: block; left: 314px; top: 255px; color: #f8d18d;
+  font: 16px Georgia, serif; text-shadow: 0 0 7px #c98d57;
+  animation: rose-sleep-glyph 5.4s linear var(--rise-delay) infinite;
+}
+.rose-pose-stage[data-pose="bed"] .rose-pose-overlay {
+  transform-origin: 50% 100%;
+  animation: rose-quilt-breathe var(--quilt-cycle, 4.6s) ease-in-out var(--quilt-delay, 0s) infinite;
+}
+.rose-pose-stage[data-pose="fireside"] .rose-pose-firelight {
+  display: block; left: 1065px; top: 345px; width: 100px; height: 90px;
+  background: radial-gradient(ellipse, #ffb96329, transparent 70%);
+  mix-blend-mode: screen; animation: rose-firelight 3.7s ease-in-out infinite alternate;
+}
+.rose-whisper, .rose-furniture-label {
+  isolation: isolate;
+  --stage-scale: var(--room-stage-scale, 1);
+  --edge-gap: calc(5px / var(--stage-scale));
+  /* Percentage transforms use the painted label's own width, including its end-caps. */
+  --label-shift: clamp(calc(var(--edge-gap) - var(--anchor-x)), -50%,
+    calc(1672px - var(--edge-gap) - var(--anchor-x) - 100%));
+  font-family: var(--room-type);
+  font-weight: 400;
+  color: #f8e6cb;
+  letter-spacing: .07em;
+  text-shadow: 0 1px 3px #14080e;
+  text-align: center;
+}
+/* The decorative layer measures its own height, including wrapped text.
+   A 175 by 192 source end-cap keeps its aspect ratio at every game scale. */
+.rose-nameplate-art {
+  position: absolute; inset: 0; z-index: -1; container-type: size;
+  pointer-events: none;
+}
+.rose-nameplate-art::before {
+  content: ""; position: absolute; inset: 0; border: 0 solid transparent;
+  border-image: url("../assets/room/ui/ui_nameplate_ribbon.webp") 0 175 fill / 0 calc(100cqh * 175 / 192) stretch;
+}
+.rose-whisper {
+  position: absolute; z-index: 1; left: var(--anchor-x); top: var(--head-y);
+  transform: translate(var(--label-shift), max(-100%, calc(var(--edge-gap) - var(--head-y))));
+  width: max-content; max-width: min(29em, calc(1672px - 2 * var(--edge-gap))); box-sizing: border-box;
+  font: 400 max(21px, calc(13px / var(--stage-scale)))/1.4 "Study WenKai", var(--room-type);
+  padding: .46em 4.1em;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.rose-furnishings { z-index: 2; }
+.rose-labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.rose-furnishings .rose-furniture {
+  position: absolute; display: grid; place-items: center; pointer-events: auto; cursor: pointer;
+  appearance: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none;
+}
+.rose-furniture::before {
+  content: ''; position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(242,190,118,.18), rgba(154,42,66,.08) 46%, transparent 74%);
+  transition: opacity .3s ease;
+}
+.rose-furniture-label {
+  position: absolute;
+  --label-size: max(17px, calc(12.5px / var(--stage-scale)));
+  padding: calc(.34 * var(--label-size)) calc(2 * var(--label-size));
+  line-height: 1.3; white-space: nowrap;
+  font-size: var(--label-size);
+  opacity: 0;
+  transform: translate(var(--label-shift), calc(-50% + 4px));
+  transition: opacity .26s ease, transform .26s ease;
+}
+.rose-furniture-label.is-focus { color: #fff2d8; text-decoration: underline; text-decoration-color: #dab578; text-underline-offset: .2em; opacity: 1; transform: translate(var(--label-shift), -50%); }
+.rose-furniture-label.is-active, .rose-show-hints .rose-furniture-label { opacity: 1; transform: translate(var(--label-shift), -50%); }
+.rose-furniture:focus-visible::before { opacity: 1; }
+@media (hover: hover) {
+  .rose-furniture:hover::before { opacity: 1; }
+}
+@container (max-width: 740px) {
+  .rose-furniture-label { font-size: 0; }
+  .rose-furniture-label::after { content: attr(data-compact-label); font-size: var(--label-size); line-height: 1.2; }
+  .rose-furniture-label[data-resting-label] { translate: 0 -50%; }
+}
+.rose-input-paused .rose-furnishings, .rose-input-paused .rose-labels { visibility: hidden; }
+.rose-inactive *, .rose-inactive *::after { animation-play-state: paused !important; }
+@keyframes rose-firelight { 0%,67% { opacity: .44; } 34%,100% { opacity: .93; } }
+@keyframes rose-rain { to { transform: translate(-16px,64px); } }
+@keyframes rose-melody {
+  0%,100% { opacity: 0; } 25%,57% { opacity: .77; }
+  to { transform: translate(var(--note-x),-79px) rotate(-12deg); }
+}
+@keyframes rose-footfall { to { transform: translateY(-2px); } }
+@keyframes rose-contact { to { transform: scale(.91); opacity: .8; } }
+@keyframes rose-tea-steam {
+  0%, 100% { opacity: 0; }
+  30% { opacity: .35; }
+  to { transform: translate(5px,-25px) rotate(30deg) scale(1.25); }
+}
+@keyframes rose-sleep-glyph {
+  0%, 100% { opacity: 0; }
+  30%, 55% { opacity: .58; }
+  to { transform: translate(14px,-36px) rotate(-12deg) scale(1.2); }
+}
+@keyframes rose-quilt-breathe { 50% { transform: translateY(-1.2px) scaleY(1.008); } }
+@media (prefers-reduced-motion: reduce) {
+  .rose-floor *, .rose-floor *::after, .rose-floor *::before { animation: none !important; transition: none !important; }
+  .rose-window-rain { opacity: .08; }
+  .rose-note:first-child { opacity: .75; transform: translate(-4px,-19px); }
+  .rose-pose-fx { display: none; }
+}

@@ -1,0 +1,26 @@
+.desk-motion-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3840px;
+  height: 2160px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.desk-motion-stage[data-ready="true"] { visibility: visible; }
+.desk-motion-art, .desk-page-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 3840px;
+  height: 2160px;
+}
+.desk-book-clean, .desk-page-canvas { visibility: hidden; }
+.desk-motion-stage[data-book-ready="true"]:not([data-reduced="true"]) .desk-book-clean,
+.desk-motion-stage[data-book-ready="true"]:not([data-reduced="true"]) .desk-page-canvas { visibility: visible; }
+.desk-motion-stage[data-reduced="true"] [data-desk-hand="second"] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .desk-book-clean, .desk-page-canvas { display: none; }
+  [data-desk-hand="second"] { visibility: hidden; }
+}

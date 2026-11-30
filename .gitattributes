@@ -1,0 +1,5 @@
+# Preserve byte-for-byte imported assets, code and license manifests on every OS.
+* -text
+
+# Both LF and CRLF are present in the preserved source files.
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

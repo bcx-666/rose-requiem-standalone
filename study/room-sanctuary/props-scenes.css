@@ -1,0 +1,9 @@
+#room-sheet:is([data-scene="tea"], [data-scene="gramophone"], [data-scene="bookshelf"], [data-scene="storybook"],
+               [data-scene="vanity"], [data-scene="fortune"], [data-scene="wardrobe"]) {
+  --frame-width: 34px;
+  --surface-inset: 7px;
+  --crest-width: 132px;
+  width: min(880px, calc(100vw - 28px));
+  max-height: calc(100dvh - 46px);
+  padding: 18px 18px 20px;
+}

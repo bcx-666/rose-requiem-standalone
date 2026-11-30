@@ -1,0 +1,19 @@
+# Local development files
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Local design evidence, backups and downloaded font-build dependencies
+study/.impeccable/review/
+study/.tools/before-*/
+study/.tools/font-build/deps/
+study/.tools/font-build/source/
+
+# Temporary prompts and uncompressed 4K source renders
+tmp/
+output/imagegen/

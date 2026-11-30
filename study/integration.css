@@ -1,0 +1,17 @@
+/* Standalone study shell only; Dark-Night Red-Rose Gothic palette. */
+body:not([data-view="welcome"]) { min-width: 0px; }
+body:not([data-view="welcome"]) .app-frame { width: 100%; max-width: none; height: 100svh; min-height: 0px; margin: 0px; padding: 22px 24px 30px; }
+.workspace-shell, .workspace { min-width: 0px; min-height: 0px; }
+.workspace { position: relative; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  body:not([data-view="welcome"]) .app-frame { display: flex; flex-direction: column; padding: 12px 12px 24px; gap: 12px; }
+  .workspace-shell { flex: 1 1 0%; display: flex; flex-direction: column; }
+  .workspace { flex: 1 1 0%; }
+  .preview-footer { font-size: 10px; padding-inline: 12px; }
+}
+.room-page {
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 44%, #160a13 0%, #0b050b 72%, #070308 100%);
+}

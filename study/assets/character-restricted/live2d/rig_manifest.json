@@ -1,0 +1,576 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 1280,
+    "height": 1600
+  },
+  "coordinates": "Top-left origin. Layer rect is [x,y,width,height]. Pivots and centers use canonical canvas pixels. Tap and mesh boxes are normalized xyxy unless named pixel fields inside torso_body.",
+  "anchors": {
+    "neckPivot": [
+      651,
+      616
+    ],
+    "torsoPivot": [
+      650,
+      1190
+    ],
+    "headCenter": [
+      636,
+      355
+    ],
+    "eyeLeftCenter": [
+      548,
+      453
+    ],
+    "eyeRightCenter": [
+      689,
+      410
+    ],
+    "mouthCenter": [
+      647,
+      538
+    ]
+  },
+  "gazeBounds": {
+    "maxOffsetX": 6,
+    "maxOffsetY": 4
+  },
+  "tapZones": {
+    "head_bonnet": [
+      0.25546875,
+      0.009375,
+      0.74140625,
+      0.216875
+    ],
+    "face_cheek": [
+      0.37265625,
+      0.22875,
+      0.63203125,
+      0.378125
+    ],
+    "collar_pendant": [
+      0.446875,
+      0.37625,
+      0.575,
+      0.545
+    ],
+    "torso_cape": [
+      0.1703125,
+      0.496875,
+      0.83828125,
+      0.843125
+    ]
+  },
+  "meshZones": {
+    "breathCenter": [
+      0.5,
+      0.595
+    ],
+    "shoulderY": 0.433125,
+    "capeLeft": [
+      0.12421875,
+      0.430625,
+      0.45625,
+      0.85375
+    ],
+    "capeRight": [
+      0.5578125,
+      0.425,
+      0.8875,
+      0.855
+    ],
+    "bottomPinY": 1.0,
+    "torso_body": {
+      "chest_breath_center": [
+        640,
+        952
+      ],
+      "shoulder_y": 693,
+      "cape_left_region": [
+        159,
+        689,
+        584,
+        1366
+      ],
+      "cape_right_region": [
+        714,
+        680,
+        1136,
+        1368
+      ],
+      "skirt_bottom_y": 1600
+    },
+    "hair": {
+      "hair_bangs_front": {
+        "root": [
+          0.428125,
+          0.153125
+        ],
+        "tipY": 0.293125
+      },
+      "hair_lock_left": {
+        "root": [
+          0.346875,
+          0.185625
+        ],
+        "tipY": 0.493125
+      },
+      "hair_lock_right": {
+        "root": [
+          0.59140625,
+          0.178125
+        ],
+        "tipY": 0.495625
+      }
+    }
+  },
+  "nodes": {
+    "root": {
+      "parent": null
+    },
+    "torso": {
+      "parent": "root",
+      "pivot": [
+        650,
+        1190
+      ]
+    },
+    "head": {
+      "parent": "torso",
+      "pivot": [
+        651,
+        616
+      ]
+    }
+  },
+  "compositing": {
+    "colorSpace": "straight 8-bit sRGB; premultiply only during warp sampling",
+    "canvasSupport": {
+      "file": "canvas_grain.webp",
+      "rect": [
+        0,
+        0,
+        1280,
+        1600
+      ],
+      "usage": "Clear target to this static RGBA plate. Holds transparent source RGB and detached low-alpha canvas flecks only."
+    },
+    "paintUnion": "Aout=max(Adst,Asrc); w=Asrc/Aout if Aout>0 else 0; RGBout=round(mix(RGBdst,RGBsrc,w)). This preserves the native translucent paint shared by overlapping pieces.",
+    "sourceAtop": "Aout=Adst; RGBout=round(mix(RGBdst,RGBsrc,Asrc/255)). Mask each translated iris by its stationary head-local aperture first. Round multiplied alpha to nearest byte. Apply facial details in head space before warping.",
+    "visibility": "Neutral draws structural layers and both masked irises only. Masks are sampling inputs. Smile and curious replace painted eyes and mouth. Blink has priority over expression eyes. Full blink covers eyes; half blink leaves a live lower aperture.",
+    "sampling": "Premultiplied bilinear for transforms. Blend in an offscreen transparent portrait group, then composite group over room with normal source-over."
+  },
+  "layers": [
+    {
+      "pivot": [
+        634,
+        216
+      ],
+      "file": "back_hair_bonnet.webp",
+      "rect": [
+        341,
+        4,
+        635,
+        578
+      ],
+      "zOrder": 0,
+      "parent": "head",
+      "parallax": [
+        -0.12,
+        -0.06
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        650,
+        1190
+      ],
+      "file": "torso_body.webp",
+      "rect": [
+        59,
+        456,
+        1095,
+        1144
+      ],
+      "zOrder": 1,
+      "parent": "torso",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        659,
+        671
+      ],
+      "file": "pendant_cross.webp",
+      "rect": [
+        611,
+        666,
+        75,
+        201
+      ],
+      "zOrder": 2,
+      "parent": "torso",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        651,
+        616
+      ],
+      "file": "head_base.webp",
+      "rect": [
+        319,
+        89,
+        570,
+        541
+      ],
+      "zOrder": 3,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "rect": [
+        508,
+        446,
+        77,
+        39
+      ],
+      "pivot": [
+        548,
+        453
+      ],
+      "usage": "alpha-mask",
+      "center": [
+        548,
+        453
+      ],
+      "file": "eye_mask_left.webp",
+      "zOrder": 4,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "clipOnly"
+    },
+    {
+      "rect": [
+        645,
+        399,
+        84,
+        41
+      ],
+      "pivot": [
+        689,
+        410
+      ],
+      "usage": "alpha-mask",
+      "center": [
+        689,
+        410
+      ],
+      "file": "eye_mask_right.webp",
+      "zOrder": 5,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "clipOnly"
+    },
+    {
+      "rect": [
+        519,
+        424,
+        60,
+        60
+      ],
+      "pivot": [
+        548,
+        453
+      ],
+      "center": [
+        548,
+        453
+      ],
+      "clipMask": "eye_mask_left.webp",
+      "file": "iris_left.webp",
+      "zOrder": 6,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        658,
+        376,
+        61,
+        65
+      ],
+      "pivot": [
+        689,
+        410
+      ],
+      "center": [
+        689,
+        410
+      ],
+      "clipMask": "eye_mask_right.webp",
+      "file": "iris_right.webp",
+      "zOrder": 7,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        457,
+        344,
+        306,
+        131
+      ],
+      "pivot": [
+        612,
+        436
+      ],
+      "eyeOpen": 0.45,
+      "file": "eyelid_half.webp",
+      "zOrder": 8,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        457,
+        344,
+        306,
+        156
+      ],
+      "pivot": [
+        612,
+        436
+      ],
+      "eyeOpen": 0,
+      "file": "eyelid_closed.webp",
+      "zOrder": 9,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        457,
+        344,
+        306,
+        220
+      ],
+      "pivot": [
+        613,
+        462
+      ],
+      "file": "expr_smile.webp",
+      "zOrder": 10,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        457,
+        344,
+        306,
+        220
+      ],
+      "pivot": [
+        613,
+        462
+      ],
+      "file": "expr_curious.webp",
+      "zOrder": 11,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        600,
+        509,
+        93,
+        55
+      ],
+      "pivot": [
+        647,
+        538
+      ],
+      "mouthOpen": 1,
+      "file": "mouth_open.webp",
+      "zOrder": 12,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "rect": [
+        532,
+        444,
+        199,
+        65
+      ],
+      "pivot": [
+        631,
+        475
+      ],
+      "file": "blush_soft.webp",
+      "zOrder": 13,
+      "parent": "head",
+      "parallax": [
+        0,
+        0
+      ],
+      "blend": "sourceAtop"
+    },
+    {
+      "pivot": [
+        548,
+        245
+      ],
+      "file": "hair_bangs_front.webp",
+      "rect": [
+        436,
+        193,
+        279,
+        276
+      ],
+      "zOrder": 14,
+      "parent": "head",
+      "parallax": [
+        0.025,
+        0.012
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        444,
+        297
+      ],
+      "file": "hair_lock_left.webp",
+      "rect": [
+        349,
+        265,
+        260,
+        524
+      ],
+      "zOrder": 15,
+      "parent": "head",
+      "parallax": [
+        0.025,
+        0.012
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        757,
+        285
+      ],
+      "file": "hair_lock_right.webp",
+      "rect": [
+        679,
+        259,
+        276,
+        534
+      ],
+      "zOrder": 16,
+      "parent": "head",
+      "parallax": [
+        0.025,
+        0.012
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        378,
+        368
+      ],
+      "file": "tassel_left.webp",
+      "rect": [
+        343,
+        364,
+        62,
+        200
+      ],
+      "zOrder": 17,
+      "parent": "head",
+      "parallax": [
+        0.025,
+        0.012
+      ],
+      "blend": "paintUnion"
+    },
+    {
+      "pivot": [
+        838,
+        299
+      ],
+      "file": "tassel_right.webp",
+      "rect": [
+        817,
+        298,
+        65,
+        195
+      ],
+      "zOrder": 18,
+      "parent": "head",
+      "parallax": [
+        0.025,
+        0.012
+      ],
+      "blend": "paintUnion"
+    }
+  ],
+  "actionClips": {
+    "greet": {
+      "file": "clips/greet_stacked.mp4",
+      "layout": "vertical_rgb_alpha",
+      "fadeIn": 0.18,
+      "fadeOut": 0.24
+    }
+  }
+}

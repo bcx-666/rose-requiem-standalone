@@ -1,0 +1,115 @@
+.wardrobe-scene { background-image: url("../assets/room/props/wave2/wardrobe_interior_bg.webp"); }
+.wardrobe-scene + .dressing-caption {
+  background: linear-gradient(90deg, #64322430, transparent 60%), #2c1620 var(--room-damask) center / 256px;
+}
+.wardrobe-cabinet {
+  position: absolute;
+  left: 16.67%;
+  top: 24.32%;
+  width: 36.91%;
+  height: 54.39%;
+}
+.wardrobe-cabinet .dressing-prop {
+  position: absolute;
+  width: 44%;
+  top: -5.5%;
+}
+.wardrobe-cabinet [data-wardrobe="crimson_cape"] { left: -6%; }
+.wardrobe-cabinet [data-wardrobe="midnight_thorn"] {
+  left: 28%;
+  top: -6.5%;
+  z-index: 1;
+}
+.wardrobe-cabinet [data-wardrobe="lace_shawl"] { right: -6%; }
+.wardrobe-cabinet :is([data-wardrobe="rose_brooch"], [data-wardrobe="brass_lantern"]) {
+  width: 36%;
+  top: auto;
+  bottom: -2%;
+}
+.wardrobe-cabinet [data-wardrobe="rose_brooch"] { left: 7%; }
+.wardrobe-cabinet [data-wardrobe="brass_lantern"] { right: 7%; }
+.wardrobe-scene[data-entry="east"] [data-entry="east"] img,
+.wardrobe-scene[data-entry="west"] [data-entry="west"] img {
+  filter: brightness(1.07) drop-shadow(0 0 3px #e6b7769c);
+}
+.wardrobe-scene .dressing-prop[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  bottom: 10%;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid #f5ce8e;
+  background: #96344b;
+}
+.wardrobe-glass {
+  position: absolute;
+  overflow: hidden;
+  left: 63.41%;
+  top: 19.14%;
+  width: 17.38%;
+  height: 68.26%;
+  border-radius: 50% 50% 6% 6% / 14% 14% 3% 3%;
+  pointer-events: none;
+}
+.wardrobe-reflection {
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  height: 86%;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  opacity: .87;
+  filter: brightness(.88) sepia(.12);
+  transition: filter .3s ease;
+}
+.wardrobe-badges {
+  position: absolute;
+  z-index: 1;
+  left: 8%;
+  bottom: 5%;
+  right: 8%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3%;
+}
+.wardrobe-badges img { width: 24%; filter: drop-shadow(0 1px 2px #1d0c15); }
+.wardrobe-scene[data-garment="crimson_cape"], #room-page[data-garment="crimson_cape"] {
+  --garment-light: drop-shadow(0 0 4px rgb(210 115 90 / .85));
+}
+.wardrobe-scene[data-garment="lace_shawl"], #room-page[data-garment="lace_shawl"] {
+  --garment-light: drop-shadow(0 0 4px rgb(232 206 150 / .8));
+}
+.wardrobe-scene[data-garment="midnight_thorn"], #room-page[data-garment="midnight_thorn"] {
+  --garment-light: drop-shadow(0 0 5px rgb(120 156 226 / .72));
+}
+.wardrobe-scene[data-garment="midnight_thorn"] .wardrobe-reflection {
+  opacity: .94;
+  filter: brightness(.95) contrast(1.04) saturate(1.02);
+}
+.wardrobe-scene[data-garment="crimson_cape"] .wardrobe-reflection,
+.wardrobe-scene[data-garment="lace_shawl"] .wardrobe-reflection {
+  filter: brightness(.93) sepia(.12) var(--garment-light);
+}
+#room-page:is([data-garment="crimson_cape"], [data-garment="lace_shawl"]) .rose-walker-art {
+  filter: brightness(.94) contrast(1.04) var(--garment-light);
+}
+#room-page:is([data-garment="crimson_cape"], [data-garment="lace_shawl"]) .room-face {
+  filter: var(--garment-light);
+}
+#room-page[data-accessories~="rose_brooch"] .rose-walker::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  bottom: 47px;
+  width: 12px;
+  height: 12px;
+  background: url("../assets/room/props/wave2/outfit_rose_brooch.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 3px #f09c86);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wardrobe-reflection { transition: none; }
+}

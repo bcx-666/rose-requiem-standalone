@@ -1,0 +1,423 @@
+/* Native Chronicle, Settings, and welcome call-to-action styling for standalone Rose Requiem. */
+.rain-home-actions {
+  position: relative;
+  left: -24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.rain-home-actions .rain-home-return {
+  left: 0;
+  margin: 0;
+}
+
+.rain-home-enter {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-height: 46px;
+  padding: 11px 26px;
+  border: 1px solid rgba(235, 200, 144, .44);
+  border-top-color: rgba(255, 240, 224, .68);
+  border-bottom-color: rgba(188, 52, 84, .56);
+  border-radius: 6px;
+  background: linear-gradient(155deg, rgba(162, 34, 66, .52) 0%, rgba(74, 18, 36, .66) 55%, rgba(22, 9, 20, .82) 100%);
+  color: #fff2df;
+  box-shadow: inset 0 1px 0 rgba(255, 242, 224, .34), 0 12px 28px rgba(0, 0, 0, .50);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  text-decoration: none;
+  white-space: nowrap;
+  font: 400 19px/1.2 "Study Cormorant", Georgia, serif;
+  letter-spacing: .06em;
+  transition: background .26s ease, border-color .26s ease, box-shadow .26s ease, transform .18s var(--ease);
+}
+
+.rain-home-enter:hover {
+  color: #fff8ed;
+  border-color: rgba(244, 212, 160, .72);
+  background: linear-gradient(155deg, rgba(188, 42, 78, .66) 0%, rgba(92, 22, 44, .74) 55%, rgba(28, 11, 25, .86) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 240, .46), 0 14px 32px rgba(0, 0, 0, .58);
+}
+
+.rain-home-enter:active { transform: translateY(1px) scale(.99); }
+.rain-home-enter:focus-visible { outline: 2px solid var(--rain-gold); outline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .rain-home-actions { left: 0; margin-top: 16px; gap: 10px; }
+  .rain-home-enter { min-height: 42px; padding: 9px 20px; font-size: 17px; }
+}
+
+@media (max-height: 620px) and (min-aspect-ratio: 8/5) {
+  .rain-home-actions { margin-top: 14px; gap: 8px; }
+  .rain-home-enter { min-height: 40px; padding: 8px 16px; font-size: 17px; }
+}
+
+/* Shared gothic container for Chronicle and Settings */
+.standalone-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 4px;
+  border: 1px solid rgb(200 160 104 / .22);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(124, 28, 52, .16) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(16, 10, 19, .86) 0%, rgba(14, 9, 17, .94) 100%),
+    url("assets/rose-inner-backdrop-4k.webp") center / cover no-repeat;
+  padding: clamp(20px, 3vw, 40px);
+  color: var(--ink);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(200 160 104 / .36) transparent;
+}
+
+.standalone-shell {
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+  padding-bottom: 24px;
+}
+
+.standalone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgb(200 160 104 / .24);
+}
+
+.standalone-kicker {
+  font: 400 12px/1.6 "Study Raleway", sans-serif;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #d4af7a;
+}
+
+.standalone-title {
+  margin: 4px 0 0;
+  font: 400 clamp(26px, 3vw, 34px)/1.25 var(--serif);
+  letter-spacing: .06em;
+  color: #f6eadc;
+}
+
+.standalone-subtitle {
+  margin-top: 6px;
+  color: #cbb7b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.standalone-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rose-tab {
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid rgb(200 160 104 / .24);
+  background: rgba(24, 15, 27, .64);
+  color: #cbb7b8;
+  font-size: 14px;
+  letter-spacing: .04em;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.rose-tab:hover {
+  color: #f6eadc;
+  border-color: rgb(212 175 122 / .48);
+}
+
+.rose-tab[aria-selected="true"] {
+  color: #fff2df;
+  border-color: rgba(235, 200, 144, .56);
+  background: linear-gradient(155deg, rgba(162, 34, 66, .34), rgba(38, 14, 26, .78));
+  box-shadow: inset 0 1px 0 rgba(255, 244, 232, .22);
+}
+
+.rose-panel {
+  border: 1px solid rgb(200 160 104 / .22);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(28, 18, 30, .78), rgba(18, 11, 21, .84));
+  box-shadow: 0 14px 36px rgba(4, 1, 8, .44), inset 0 1px 0 rgba(255, 240, 224, .06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: clamp(18px, 2.5vw, 28px);
+  display: grid;
+  gap: 16px;
+}
+
+.rose-panel-title {
+  margin: 0;
+  font: 400 20px/1.35 var(--serif);
+  color: #eed09d;
+  letter-spacing: .04em;
+}
+
+.rose-panel-desc {
+  color: #cbb7b8;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.rose-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.rose-card {
+  border: 1px solid rgb(200 160 104 / .20);
+  border-radius: 5px;
+  background: rgba(19, 12, 22, .78);
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.rose-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rose-card-title {
+  margin: 0;
+  font: 400 18px/1.4 var(--serif);
+  color: #f4e6d4;
+}
+
+.rose-card-meta {
+  font-size: 12.5px;
+  color: #d4af7a;
+  line-height: 1.5;
+}
+
+.rose-card-body {
+  font: 400 14.5px/1.8 var(--reading);
+  color: #dfd0ce;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rose-card-quote {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-left: 2px solid rgba(184, 59, 84, .75);
+  background: rgba(142, 39, 61, .12);
+  color: #f0d7bd;
+  font: italic 14px/1.6 var(--reading);
+}
+
+.rose-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(200 160 104 / .36);
+  background: rgba(158, 51, 75, .20);
+  color: #f3d5a5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rose-form {
+  display: grid;
+  gap: 14px;
+}
+
+.rose-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.rose-field {
+  display: grid;
+  gap: 6px;
+}
+
+.rose-field label {
+  font-size: 13px;
+  color: #d8c2b4;
+  letter-spacing: .02em;
+}
+
+.rose-input,
+.rose-select,
+.rose-textarea {
+  width: 100%;
+  border: 1px solid rgb(200 160 104 / .28);
+  border-radius: 5px;
+  background: rgba(14, 9, 17, .88);
+  color: #f4e8d8;
+  padding: 9px 12px;
+  font: 400 14px/1.5 var(--ui);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.rose-textarea {
+  min-height: 112px;
+  resize: vertical;
+  font-family: var(--reading);
+  line-height: 1.75;
+}
+
+.rose-input:focus-visible,
+.rose-select:focus-visible,
+.rose-textarea:focus-visible {
+  outline: none;
+  border-color: #e4be84;
+  box-shadow: 0 0 0 2px rgba(212, 175, 122, .25);
+}
+
+.rose-secret-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rose-secret-wrap .rose-input { flex: 1; }
+
+.rose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rose-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 5px;
+  border: 1px solid rgb(200 160 104 / .30);
+  background: rgba(28, 18, 30, .74);
+  color: #e9d9cd;
+  font-size: 13.5px;
+  letter-spacing: .03em;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.rose-btn:hover:not(:disabled) {
+  color: #fff4e4;
+  border-color: rgba(235, 200, 144, .56);
+  background: rgba(58, 25, 42, .68);
+}
+
+.rose-btn.primary {
+  border-color: rgba(235, 200, 144, .46);
+  border-top-color: rgba(255, 240, 224, .58);
+  background: linear-gradient(155deg, rgba(168, 42, 72, .48), rgba(62, 17, 32, .72));
+  color: #fff3e2;
+}
+
+.rose-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(155deg, rgba(190, 48, 82, .64), rgba(82, 22, 42, .82));
+}
+
+.rose-btn.danger:hover:not(:disabled) {
+  border-color: rgba(220, 88, 114, .65);
+  background: rgba(132, 26, 48, .48);
+}
+
+.rose-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #d7c2b9;
+  cursor: pointer;
+}
+
+.rose-checkbox input {
+  accent-color: #b83b54;
+  width: 16px;
+  height: 16px;
+}
+
+.rose-status-line {
+  padding: 10px 14px;
+  border-radius: 5px;
+  border: 1px solid rgb(200 160 104 / .24);
+  background: rgba(18, 11, 21, .76);
+  color: #e9d4bd;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.rose-status-line.is-ok { border-color: rgba(134, 188, 142, .45); color: #cbe8cf; }
+.rose-status-line.is-error { border-color: rgba(214, 96, 118, .55); color: #f6c2cb; }
+
+.rose-empty {
+  padding: 28px 18px;
+  text-align: center;
+  border: 1px dashed rgb(200 160 104 / .24);
+  border-radius: 6px;
+  color: #b5a1a6;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.rose-file-label {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.rose-file-label input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rose-volume-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.rose-volume-row input[type="range"] {
+  width: min(240px, 100%);
+  accent-color: #d4af7a;
+}
+
+.rose-details {
+  border-top: 1px solid rgb(200 160 104 / .14);
+  padding-top: 8px;
+}
+
+.rose-details summary {
+  cursor: pointer;
+  color: #d4af7a;
+  font-size: 13px;
+}
+
+.rose-act-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  color: #cfc0be;
+  font-size: 13px;
+  line-height: 1.65;
+}

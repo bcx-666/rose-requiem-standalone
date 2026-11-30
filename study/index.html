@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#130e16">
+  <title>The Study · Rose Requiem</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 28V13a9 9 0 0 1 18 0v15Z' fill='%23130e16' stroke='%23c8a068' stroke-width='2'/%3E%3Cpath d='M16 5v23M8 16h16' stroke='%236d543f'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%238e273d'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/chinese/wenkai-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/chinese/song-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/fonts/chinese.css?v=type-1">
+  <link rel="preload" href="assets/rain-desk-4k.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/fonts/signature.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/spectral-credit.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-credit-light.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="study.css?v=rose-requiem-2">
+  <link rel="stylesheet" href="typography.css?v=current-shell-1">
+  <link rel="stylesheet" href="home.css?v=rose-requiem-5">
+  <link rel="stylesheet" href="desk-motion.css?v=2">
+  <link rel="stylesheet" href="integration.css?v=rose-requiem-5">
+  <link rel="stylesheet" href="navigation.css?v=rose-requiem-7">
+  <link rel="stylesheet" href="standalone-views.css?v=rose-requiem-1">
+  <link rel="stylesheet" href="room-sanctuary/movement.css">
+  <link rel="stylesheet" href="room-sanctuary/room-sanctuary.css">
+  <link rel="stylesheet" href="room-sanctuary/props-scenes.css">
+  <link rel="stylesheet" href="room-sanctuary/ui-ornaments.css">
+  <link rel="stylesheet" href="room-sanctuary/tea-scene.css">
+  <link rel="stylesheet" href="room-sanctuary/gramophone-scene.css">
+  <link rel="stylesheet" href="room-sanctuary/vanity-scene.css">
+  <link rel="stylesheet" href="room-sanctuary/fortune-scene.css">
+  <link rel="stylesheet" href="room-sanctuary/wardrobe-scene.css">
+  <link rel="stylesheet" href="room-sanctuary/story.css">
+  <script src="assets/ambient.js?v=rose-requiem-1" defer></script>
+  <script src="desk-motion.js?v=rose-requiem-1" defer></script>
+  <script src="room-sanctuary/character-pack.js" defer></script>
+  <script src="room-sanctuary/navigation.js" defer></script>
+  <script src="room-sanctuary/atmosphere.js" defer></script>
+  <script src="room-sanctuary/movement.js" defer></script>
+  <script src="room-sanctuary/room-sanctuary-data.js" defer></script>
+  <script src="room-sanctuary/audio.js" defer></script>
+  <script src="room-sanctuary/gramophone.js" defer></script>
+  <script src="room-sanctuary/tea.js" defer></script>
+  <script src="room-sanctuary/story-data.js" defer></script>
+  <script src="room-sanctuary/story-services.js" defer></script>
+  <script src="room-sanctuary/live2d-portrait.js" defer></script>
+  <script src="room-sanctuary/story-stage.js" defer></script>
+  <script src="room-sanctuary/vanity.js" defer></script>
+  <script src="room-sanctuary/fortune.js" defer></script>
+  <script src="room-sanctuary/wardrobe.js" defer></script>
+  <script src="room-sanctuary/story-library.js" defer></script>
+  <script src="room-sanctuary/story.js" defer></script>
+  <script src="room-sanctuary/room-sanctuary.js" defer></script>
+  <script src="standalone-views.js?v=rose-requiem-1" defer></script>
+  <script src="study.js?v=rose-requiem-7" defer></script>
+</head>
+<body data-view="welcome">
+  <a href="#workspace" class="skip-link">跳到页面内容</a><div class="ambient-light" aria-hidden="true"></div>
+  <div class="app-frame">
+    <header class="rain-home-header global-header">
+      <a class="global-brand" href="./" data-page="welcome" aria-label="Rose Requiem · 返回书房" title="Rose Requiem · 返回书房">
+        <svg class="brand-rose" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <path class="rose-halo" d="M14 2L26 14L14 26L2 14Z"/>
+          <path class="rose-petals" d="M11.4 10.4C11 6.8 17 6.8 16.6 10.4C20.4 9.8 21.6 14.6 18.2 15.4C20.1 18.8 16.8 21.1 14 18.4C11.2 21.1 7.9 18.8 9.8 15.4C6.4 14.6 7.6 9.8 11.4 10.4Z"/>
+          <path class="rose-swirl" d="M14 10.9a3.1 3.1 0 1 1-3 2.3c.4-1.2 1.6-1.9 2.8-1.5.9.3 1.4 1.2 1.1 2.1-.2.7-.9 1.1-1.6.9"/>
+          <circle class="rose-core" cx="14" cy="14" r="1.05"/>
+        </svg>
+        <span class="brand-wordmark"><span class="brand-word-primary">Rose</span><span class="brand-word-accent">Requiem</span></span>
+      </a>
+      <nav class="rain-home-nav" id="global-nav" aria-label="书房主导航">
+        <a href="./" data-page="welcome" aria-current="page">Study</a>
+        <a href="?view=room" data-page="room">Sanctuary</a>
+        <a href="?view=chronicle" data-page="chronicle">Chronicle</a>
+        <a href="?view=settings" data-page="settings">Settings</a>
+      </nav>
+      <div class="global-actions" id="global-actions">
+        <button class="global-action" data-utility="music" type="button" aria-label="留声机音乐" aria-pressed="false" title="留声机音乐 · Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
+        <button class="global-action" data-utility="settings" type="button" aria-label="设置与档案备份" aria-pressed="false" title="设置 · Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.76l.06.06a1.9 1.9 0 1 1-2.68 2.68l-.06-.06a1.6 1.6 0 0 0-1.76-.32 1.6 1.6 0 0 0-.96 1.46V21a1.9 1.9 0 1 1-3.8 0v-.09a1.6 1.6 0 0 0-1.05-1.46 1.6 1.6 0 0 0-1.76.32l-.06.06a1.9 1.9 0 1 1-2.68-2.68l.06-.06a1.6 1.6 0 0 0 .32-1.76 1.6 1.6 0 0 0-1.46-.96H3a1.9 1.9 0 1 1 0-3.8h.09a1.6 1.6 0 0 0 1.46-1.05 1.6 1.6 0 0 0-.32-1.76l-.06-.06a1.9 1.9 0 1 1 2.68-2.68l.06.06a1.6 1.6 0 0 0 1.76.32H8.7a1.6 1.6 0 0 0 .96-1.46V3a1.9 1.9 0 1 1 3.8 0v.09a1.6 1.6 0 0 0 .96 1.46 1.6 1.6 0 0 0 1.76-.32l.06-.06a1.9 1.9 0 1 1 2.68 2.68l-.06.06a1.6 1.6 0 0 0-.32 1.76v.08a1.6 1.6 0 0 0 1.46.96H21a1.9 1.9 0 1 1 0 3.8h-.09a1.6 1.6 0 0 0-1.46.96Z"/></svg></button>
+      </div>
+    </header>
+    <div class="workspace-shell">
+      <main class="workspace" id="workspace" tabindex="-1">
+        <section class="home-page rain-home" id="welcome-page" aria-labelledby="welcome-heading">
+          <div class="rain-home-scene" aria-hidden="true"><img src="assets/rain-desk-4k.webp" width="3840" height="2160" alt="" fetchpriority="high" decoding="async"></div>
+
+          <div class="rain-home-introduction">
+            <p class="rain-home-subtitle"><span>A place of waking in the mist.</span><span>All memories are kept here, waiting to be read.</span></p>
+            <h1 class="rain-home-title" id="welcome-heading"><span>Rose</span><span>Requiem</span></h1>
+            <p class="rain-home-signature" aria-label="Design by bcx and Gemini"><span class="rain-signature-label">Design by</span><span class="rain-signature-name">bcx</span><span class="rain-signature-ampersand" aria-hidden="true">&amp;</span><span class="rain-signature-codex">Gemini</span></p>
+            <div class="rain-home-actions">
+              <a class="rain-home-enter" href="?view=room" data-page="room">Enter the Sanctuary</a>
+              <a class="rain-home-return" href="../" aria-label="返回钟表封面">Return to the cover</a>
+            </div>
+          </div>
+        </section>
+        <section id="room-page" class="room-page" hidden aria-labelledby="room-heading">
+          <h1 id="room-heading" class="room-sr">玫瑰庄园私房</h1>
+          <p id="room-directions" class="room-sr">点地板或用方向键、WASD 行走。点家具、按 E 或回车互动。空格继续对话，Esc 关闭。</p>
+          <div id="room-composition">
+            <div id="rose-stage" tabindex="0" aria-label="玫瑰庄园私房，探索房间" aria-describedby="room-directions"></div>
+            <div class="room-night" aria-hidden="true"></div>
+            <div id="story-light" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="room-scrim" hidden aria-hidden="true"></div>
+            <button type="button" id="room-dialogue" aria-label="继续对话" hidden>
+              <span id="room-speaker">玫瑰之女</span>
+              <span id="room-line" aria-hidden="true"></span>
+              <span class="room-continue">点击继续 ◆</span>
+            </button>
+            <div id="room-portrait-stack" hidden aria-hidden="true">
+              <img id="room-portrait" class="room-face is-current" src="assets/character-restricted/portraits/heroine_room_portrait_v2_painterly.webp" width="1280" height="1600" alt="" loading="lazy" decoding="async">
+              <img id="room-mood-portrait" class="room-face" width="1280" height="1600" alt="">
+            </div>
+            <section id="story-theater" aria-label="炉边夜话剧场" hidden>
+              <header class="story-chapter"><i class="rose-nameplate-art" aria-hidden="true"></i><span id="story-chapter-title"></span><button id="story-exit" type="button">合上书卷</button></header>
+              <div class="story-responses">
+                <p id="story-notice" role="status" hidden></p>
+                <div id="story-choices" role="group" aria-label="这一幕的回应"></div>
+                <details id="story-free" hidden>
+                  <summary>自己写下回应</summary>
+                  <form><input aria-label="写给玫瑰之女的回应" maxlength="480" required autocomplete="off"><button type="submit">续写</button></form>
+                </details>
+              </div>
+            </section>
+            <div id="room-tools" role="group" aria-label="私房工具">
+              <button type="button" id="room-weather" aria-label="切换天气">细雨</button>
+              <button type="button" id="room-hints" aria-label="家具提示" title="家具提示" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button type="button" id="room-ambient" aria-label="雨声" title="雨声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4.5 4.5 0 1 1 .7-8.9A6 6 0 0 1 19 8.5a3.3 3.3 0 0 1-.5 6.5M8 17l-1.5 3M13 17l-1.5 3M18 17l-1.5 3"/></svg></button>
+              <button type="button" id="room-fortunes" aria-label="玫瑰签匣" title="玫瑰签匣"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v10H3zM3 10l3-6h12l3 6M10 10v3h4v-3"/></svg></button>
+              <button type="button" id="room-wake" hidden>醒来</button>
+            </div>
+          </div>
+          <section id="room-sleep" aria-labelledby="room-sleep-heading" hidden>
+            <span class="room-frame" aria-hidden="true"></span>
+            <h2 id="room-sleep-heading">晚安助眠</h2>
+            <div class="room-timer-row"><span>休息定时</span><output id="room-countdown" aria-live="off">未设定</output></div>
+            <div class="room-durations" role="group" aria-label="设置休息定时">
+              <button type="button" data-minutes="15">15 分钟</button><button type="button" data-minutes="30">30 分钟</button><button type="button" data-minutes="45">45 分钟</button>
+            </div>
+            <div class="room-volume"><label for="room-volume">音量</label><input id="room-volume" type="range" min="0" max="100" value="45"><button type="button" id="room-mute" aria-pressed="false">静音</button></div>
+          </section>
+          <dialog id="room-sheet" aria-labelledby="room-sheet-title">
+            <span class="room-frame" aria-hidden="true"></span>
+            <header>
+              <h2 id="room-sheet-title"></h2>
+              <span id="room-sheet-subtitle" lang="en" aria-hidden="true"></span>
+              <button type="button" id="room-sheet-close" aria-label="关闭">×</button>
+            </header>
+            <div id="room-sheet-body"></div>
+          </dialog>
+          <div class="room-sr" id="room-announcement" role="status" aria-live="polite"></div>
+        </section>
+        <section id="chronicle-page" class="standalone-page" hidden aria-labelledby="chronicle-heading"></section>
+        <section id="settings-page" class="standalone-page" hidden aria-labelledby="settings-heading"></section>
+      </main>
+    </div>
+  </div>
+  <footer class="preview-footer"><span id="prototype-label">资料仅保存在当前浏览器本地</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

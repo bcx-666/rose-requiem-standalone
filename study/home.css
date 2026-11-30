@@ -302,13 +302,13 @@ body[data-view="welcome"] .workspace {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  left: -24px;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: max-content;
   min-height: 44px;
-  margin: 22px auto 0;
+  margin: 26px auto 0;
   padding: 11px 22px;
   border: 1px solid rgba(244, 218, 208, .20);
   border-top-color: rgba(255, 244, 236, .46);

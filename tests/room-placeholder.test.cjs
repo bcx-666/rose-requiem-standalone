@@ -91,7 +91,8 @@ test('standalone study shell exposes 4 gothic tabs and removes all upstream ifra
   assert.match(html, /data-utility="settings"/);
   assert.match(html, /id="chronicle-page"/);
   assert.match(html, /id="settings-page"/);
-  assert.match(html, /class="rain-home-enter" href="\?view=room" data-page="room"/);
+  assert.doesNotMatch(html, /class="rain-home-enter"/);
+  assert.match(html, /class="rain-home-return" href="\.\.\/"/);
   assert.match(html, /assets\/character-restricted\/portraits\/heroine_room_portrait_v2_painterly\.webp/);
 
   const legacyFrame = 'core' + '-frame';

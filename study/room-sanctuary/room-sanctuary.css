@@ -126,9 +126,6 @@
 #room-portrait-stack.has-live2d .room-live2d-canvas { opacity: 1; }
 #room-portrait-stack.has-live2d .room-face { opacity: 0 !important; }
 #room-portrait-stack.has-live2d { animation: none; }
-#room-page[data-garment="midnight_thorn"] #room-portrait-stack {
-  filter: drop-shadow(0 0 14px rgb(86 118 192 / .28)) drop-shadow(0 6px 14px rgb(6 8 18 / .65));
-}
 @media (prefers-reduced-motion: reduce) {
   .room-live2d-canvas { transition: none; }
 }

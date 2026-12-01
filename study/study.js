@@ -5,12 +5,15 @@
   const labels = {
     welcome: 'The Study',
     room: 'Sanctuary',
+    tarot: 'Tarot',
     chronicle: 'Chronicle',
     settings: 'Settings'
   };
   const aliases = {
     study: 'welcome',
     sanctuary: 'room',
+    oracle: 'tarot',
+    divination: 'tarot',
     journal: 'chronicle',
     memories: 'chronicle',
     more: 'settings'
@@ -50,7 +53,19 @@
   function resolvePage(next) {
     const normalized = typeof next === 'string' ? next.trim().toLowerCase() : '';
     const mapped = aliases[normalized] || normalized;
-    return Object.hasOwn(labels, mapped) ? mapped : 'welcome';
+    return Object.prototype.hasOwnProperty.call(labels, mapped) ? mapped : 'welcome';
+  }
+
+  function standaloneViews() {
+    return {
+      tarot: window.RoseTarotView
+    };
+  }
+
+  function attendStandaloneViews(views = standaloneViews()) {
+    for (const [name, view] of Object.entries(views)) {
+      view?.setActive?.(page === name && !document.hidden);
+    }
   }
 
   function show(next, options = {}) {
@@ -59,10 +74,7 @@
     page = resolved;
     document.body.dataset.view = page;
 
-    $('welcome-page').hidden = page !== 'welcome';
-    $('room-page').hidden = page !== 'room';
-    $('chronicle-page').hidden = page !== 'chronicle';
-    $('settings-page').hidden = page !== 'settings';
+    for (const name of Object.keys(labels)) $(name + '-page').hidden = page !== name;
 
     $('prototype-label').textContent = '资料仅保存在当前浏览器本地';
     document.title = labels[page] + ' · Rose Requiem';
@@ -76,6 +88,14 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    const navigation = $('global-nav');
+    const currentLink = navigation.querySelector('[aria-current="page"]');
+    if (currentLink && navigation.scrollWidth > navigation.clientWidth) {
+      const track = navigation.getBoundingClientRect();
+      const link = currentLink.getBoundingClientRect();
+      if (link.left < track.left) navigation.scrollLeft += link.left - track.left;
+      else if (link.right > track.right) navigation.scrollLeft += link.right - track.right;
+    }
 
     const settingsBtn = document.querySelector('[data-utility="settings"]');
     if (settingsBtn) {
@@ -89,6 +109,19 @@
     } else if (page === 'settings') {
       window.RoseStandaloneViews?.renderSettings?.($('settings-page'), { showToast });
     }
+
+    const views = standaloneViews();
+    if (Object.prototype.hasOwnProperty.call(views, page)) {
+      const section = $(page + '-page');
+      if (views[page]?.render) views[page].render(section, { showToast, navigate });
+      else if (!section.firstElementChild) {
+        const heading = document.createElement('h1');
+        heading.id = page + '-heading';
+        heading.textContent = labels[page];
+        section.append(heading);
+      }
+    }
+    attendStandaloneViews(views);
 
     if (options.history !== false) {
       const url = new URL(location.href);
@@ -141,6 +174,7 @@
 
   document.addEventListener('visibilitychange', () => {
     window.PaperRoomSanctuary?.setActive?.(page === 'room' && !document.hidden);
+    attendStandaloneViews();
     ambient.suspend();
     window.PaperDeskMotion?.suspend();
     document.body.dataset.pageVisible = String(!document.hidden);

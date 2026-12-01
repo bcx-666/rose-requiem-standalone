@@ -129,10 +129,17 @@ body[data-view="welcome"] .workspace {
   justify-content: safe center;
   gap: clamp(14px, 1.85vw, 28px);
   min-width: 0;
+  padding-inline: 10px;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(200 160 104 / .36) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   scroll-padding-inline: 8px;
+}
+
+.rain-home-nav::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .rain-home-nav a {

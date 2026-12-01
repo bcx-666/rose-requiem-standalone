@@ -336,24 +336,6 @@ test('idle arrivals use the pose artwork for whispers and get up for the next wa
   }
 });
 
-test('the lantern follows the walker or the seat and gives way to a soft bed light', () => {
-  const {movement,find,tick} = fixture({reduced:true});
-  const {translations,gradients} = find('rose-atmosphere-canvas').drawing;
-  movement.setWardrobe({accessories:['brass_lantern']});
-  tick(50);
-  assert.deepEqual(translations.at(-1),[708,465]);
-  for (const id of ['fireside','tea']) {
-    movement.setPose(id);
-    tick(50);
-    assert.deepEqual(translations.at(-1),[expected[id].lantern.x,expected[id].lantern.y]);
-  }
-  movement.setPose('bed');
-  translations.length = 0;
-  tick(50);
-  assert.deepEqual(translations,[]);
-  assert.deepEqual(gradients.at(-1),[284,293,0,284,293,95]);
-});
-
 test('room menus activate the poses and keep the Goodnight button first', () => {
   const {movement,options,node,select,tick} = fixture({room:true,reduced:true});
   const sheet = node('room-sheet');

@@ -121,7 +121,7 @@ function roomFixture() {
     RoseAtmosphere: {weatherNames: {rain: '细雨'}},
     RoseMovement: {create(stage, action) {
       interact = action;
-      return {weather: 'rain', setActive: noop, setBlocked: noop, setWardrobe: noop, setScent: noop};
+      return {weather: 'rain', setActive: noop, setBlocked: noop};
     }}
   };
   const context = vm.createContext({window, document, AbortController, clearTimeout, setTimeout,

@@ -88,94 +88,12 @@
     return cards.sort((a, b) => b.date.localeCompare(a.date));
   }
 
-  function visitWardrobe(storage = defaultStorage()) {
-    const key = STORAGE_KEY + '/wardrobe';
-    try {
-      if (storage && storage.getItem(key) === null) storage.setItem(key, JSON.stringify({ equipped: null, outfits: [] }));
-    } catch { /* Furniture stays usable with private browsing restrictions. */ }
-  }
-
-  // Keep a failed write usable for the lifetime of its own storage session.
-  const furnitureDrafts = new WeakMap();
-  const privateFurniture = new Map();
-  function readFurniture(slot, storage) {
-    if (!storage) return privateFurniture.get(slot);
-    const pending = furnitureDrafts.get(storage);
-    if (pending?.has(slot)) return pending.get(slot);
-    try { return JSON.parse(storage.getItem(STORAGE_KEY + '/' + slot)); }
-    catch { return null; }
-  }
-  function saveFurniture(slot, value, storage) {
-    if (!storage) privateFurniture.set(slot, value);
-    else {
-      try {
-        storage.setItem(STORAGE_KEY + '/' + slot, JSON.stringify(value));
-        furnitureDrafts.get(storage)?.delete(slot);
-      } catch {
-        if (!furnitureDrafts.has(storage)) furnitureDrafts.set(storage, new Map());
-        furnitureDrafts.get(storage).set(slot, value);
-      }
-    }
-    return value;
-  }
-
-  const scents = ['damask', 'white_rose', 'cedar', 'tuberose'];
-  const mirrorMoods = ['neutral', 'gentle', 'curious', 'sleepy'];
-  function readVanity(storage = defaultStorage()) {
-    const record = readFurniture('vanity', storage);
-    return {
-      scent: scents.includes(record?.scent) ? record.scent : null,
-      mood: mirrorMoods.includes(record?.mood) ? record.mood : 'neutral'
-    };
-  }
-  function choosePerfume(scent, storage = defaultStorage()) {
-    const state = readVanity(storage);
-    if (scents.includes(scent)) return saveFurniture('vanity', {...state, scent}, storage);
-    return state;
-  }
-  function turnHandMirror(storage = defaultStorage()) {
-    const state = readVanity(storage);
-    const mood = mirrorMoods[(mirrorMoods.indexOf(state.mood) + 1) % mirrorMoods.length];
-    return saveFurniture('vanity', {...state, mood}, storage);
-  }
-
-  const garments = ['crimson_cape', 'lace_shawl', 'midnight_thorn'];
-  const accessories = ['rose_brooch', 'brass_lantern'];
-  const isDarkGarment = value => value === 'midnight_thorn';
-  function readWardrobe(storage = defaultStorage()) {
-    const record = readFurniture('wardrobe', storage);
-    return {
-      equipped: typeof record?.equipped === 'string' ? record.equipped : null,
-      outfits: Array.isArray(record?.outfits) ? [...record.outfits] : [],
-      accessories: Array.isArray(record?.accessories) ? [...new Set(record.accessories)] : []
-    };
-  }
-  function equipWardrobeItem(id, storage = defaultStorage()) {
-    const state = readWardrobe(storage);
-    if (garments.includes(id)) {
-      state.equipped = state.equipped === id ? null : id;
-      if (!state.outfits.includes(id)) state.outfits.push(id);
-    } else if (accessories.includes(id)) {
-      if (state.accessories.includes(id)) state.accessories = state.accessories.filter(item => item !== id);
-      else state.accessories.push(id);
-    } else return state;
-    return saveFurniture('wardrobe', state, storage);
-  }
-
   function rainLine(date = new Date()) {
     const hour = date.getHours();
     if (hour >= 5 && hour < 12) return '早。你看，细雨把玫瑰洗得这样亮。趁茶还没有沏好，我们靠着窗听一会儿吧。';
     if (hour >= 12 && hour < 17) return '午后的雨落得疏，连叶尖接住水珠的声音也听得见。窗边这把椅子留给你。';
     if (hour >= 17 && hour < 21) return '暮色已经漫过花丛了。你听，檐下的雨声里，偶尔还夹着一只归鸟的叫声。';
     return '花园的灯一盏盏熄了。这一窗夜雨还醒着，我陪你听它落慢一些。';
-  }
-
-  function darkRainLine(date = new Date()) {
-    const hour = date.getHours();
-    if (hour >= 5 && hour < 12) return '天亮得太吵。想看雨就站远些，别把寒气带到窗帘边。';
-    if (hour >= 12 && hour < 17) return '午后的雨总是不痛不痒。你若只为了听这点水声而来，大可不必多坐。';
-    if (hour >= 17 && hour < 21) return '天色沉下去了，这间屋子才勉强顺眼。站好，听雨的时候别出声。';
-    return '外面的灯早熄透了。夜深到这种地步，还能坐在这里的，本来就只有你和我。';
   }
 
   class SleepTimer {
@@ -299,53 +217,6 @@
     const [text, ...branches] = Object.hasOwn(conversations, id) ? conversations[id] : conversations.rain;
     return { text, choices: branches.map(([id, label]) => ({ id, label })) };
   }
-
-  const darkTastingNotes = [
-    ['茶已斟好。花香太浓，覆盆子又太甜——你若吃得惯，便自己动手。', '黑醋栗配红茶，算勉强压住了腻味。别等它凉透才碰杯。', '桂皮与烤梨太暖了。趁热喝完，免得桌上一直飘着这种讨好人的气味。'],
-    ['伯爵茶的苦底还算利落。至于马卡龙，留给喜欢甜言蜜语的人吧。', '司康已经摆在眼前。怎么吃是你的事，我只负责看你坐端正。', '佛手柑冷下来以后更好闻。银匙就在右手边，不需要我递给你。'],
-    ['轻焙乌龙够清淡，不至于喧宾夺主。坐下，别让杯沿碰出多余的响动。', '司康的碎屑别掉在桌布上。茶我只泡这一壶，喝完便算。', '烤梨的热气散得很快。就像多数人的耐心——趁现在，说你的来意。']
-  ];
-  function darkTeaPairing(teaId, dessertId) {
-    const tea = teas.findIndex(item => item.id === teaId);
-    const dessert = desserts.findIndex(item => item.id === dessertId);
-    if (tea < 0 || dessert < 0) return null;
-    return {label: teas[tea].label + '配' + desserts[dessert].label, reaction: darkTastingNotes[tea][dessert]};
-  }
-  const darkConversations = {
-    rain: ['玻璃隔着雨，才显得夜够安静。你特意挑这种时候来坐，是真有话要说，还是只是想让我看着你？', ['rainWindow', '想听清雨声'], ['rainFire', '想坐在你旁边']],
-    rainWindow: ['那就退后半步站着看。雨珠滑落从来没有犹豫，比人干脆得多。你盯着哪一滴？', ['rainLeaf', '落进花丛'], ['rainSill', '停在窗台']],
-    rainLeaf: ['落进花丛便被泥土吞掉。短暂的亮光，本就不值得多看第二眼。'],
-    rainSill: ['停在窗台也迟早风干。你若偏爱这种无意义的停留，我不拦你。'],
-    rainFire: ['准你坐近一尺。但记住分寸——这件礼装上的荆棘，不会替你收起锋芒。', ['rainSit', '就这样坐一会儿'], ['rainNote', '想把心事写下来']],
-    rainSit: ['那就别出声。你能安静下来，倒比说那些无用的寒暄顺耳得多。'],
-    rainNote: ['写吧。落笔之后就别想收回，我会一字不漏地替你记着。'],
-    study: ['旧手札只写了三页，前两页全是废话。若把笔交到你手里，你敢在第三页留什么？', ['studyDraw', '画桌上的茶杯'], ['studyWords', '抄下一句话']],
-    studyDraw: ['画吧。手别抖——若连一只静止的茶杯都描不稳，就别提留住别的。', ['studyGold', '留住这一点金色'], ['studyLine', '只画一道轮廓']],
-    studyGold: ['金色太容易褪色。不过既然是你坚持，这一页我姑且留着。'],
-    studyLine: ['干脆利落。只留轮廓，倒还算有几分清醒。'],
-    studyWords: ['既然要落字，就挑一句配得上这间屋子的。选你的墨水。', ['studyBlue', '雨后的蓝墨水'], ['studyBrown', '暖棕的胡桃墨水']],
-    studyBlue: ['冷蓝墨水干透后像霜。这倒终于合了我的眼缘。'],
-    studyBrown: ['太旧，也太软。不过写完就折起来吧，别摊在灯下碍眼。'],
-    rest: ['累了就别硬撑着摆出体面模样。把东西放下，选一个——别让我替你做决定。', ['restCup', '捧一杯热茶'], ['restQuiet', '安静地靠一会儿']],
-    restCup: ['喝下去，暖意能让你脑子清醒些。今天这么多事，只准挑一件说出口。', ['restTaste', '这口茶的味道'], ['restVisit', '今晚有人留灯']],
-    restTaste: ['微苦之后才有回甘。记住这种克制，别总贪图廉价的甜。'],
-    restVisit: ['灯不是白留的。既然走进来了，今夜的时间就归我支配。'],
-    restQuiet: ['闭眼吧。我不会走开，也别指望我放轻翻书的声音迁就你。', ['restPage', '喜欢听翻书声'], ['restLamp', '把灯调暗一点']],
-    restPage: ['算你识趣。听着纸页声把呼吸放慢，别乱动。'],
-    restLamp: ['调暗了。黑暗里一切都会老实下来——包括你。'],
-    manor: ['旧物能留到今天，靠的从来不是温柔，而是足够坚硬。你好奇哪一样？', ['manorBell', '那枚黄铜铃'], ['manorGlass', '旧时的花房']],
-    manorBell: ['从前摇铃是为了召集仆从。铃绳断了以后，规矩照样没人敢破。', ['manorPie', '后来派够分吗'], ['manorCord', '铃绳后来补好了吗']],
-    manorPie: ['规矩之下，轮不到谁抱怨够不够分。只看谁站对了位置。'],
-    manorCord: ['换成了更结实的黑丝带。柔软的东西，从来撑不住重量。'],
-    manorGlass: ['西侧花房的玻璃早裂了一道纹。月光漏进去的时候，蓝玫瑰才开得最锋利。', ['manorBench', '他坐在哪里'], ['manorRose', '那株花还在吗']],
-    manorBench: ['门边的石凳。冷硬得很，正适合清醒头脑。'],
-    manorRose: ['当然还在。移进了最冷的角落，没有我的允许，谁也剪不走一枝。']
-  };
-  function darkTeaTurn(id) {
-    const [text, ...branches] = Object.hasOwn(darkConversations, id) ? darkConversations[id] : darkConversations.rain;
-    return { text, choices: branches.map(([id, label]) => ({ id, label })) };
-  }
-  const darkTeaPrompt = '你是玫瑰庄园「冷月荆棘礼装」形态下的暗夜玫瑰之女。你的气质极寒、孤高、充满暗黑支配感与居高临下的从容威压：言辞简短锐利、惜字如金、克制而冷漠，绝不主动讨好、绝不撒娇卖萌、绝不使用轻浮的安慰或廉价情绪词。你习惯以从容掌控局面的姿态俯视与审视访客，偶尔话里带刺，却始终保持贵族式的优雅与冰冷笃定。用中文回复，控制在2到3句之内，自然贴合当下茶点与雨夜私房氛围。';
 
   const DB_NAME = 'RoseRequiemDB';
   const DB_VERSION = 1;
@@ -854,10 +725,9 @@
   }
 
   const api = {
-    STORAGE_KEY, DB_NAME, DB_VERSION, fortunes, localDate, dailyFortune, drawFortune, listFortunes, visitWardrobe, rainLine, darkRainLine,
-    isDarkGarment, readWardrobe, equipWardrobeItem, readVanity, choosePerfume, turnHandMirror,
-    SleepTimer, pairings, teas, desserts, teaPairing, darkTeaPairing, loadTeaState, saveTeaState,
-    teaTopics, teaTurn, darkTeaTurn, teaPrompt, darkTeaPrompt,
+    STORAGE_KEY, DB_NAME, DB_VERSION, fortunes, localDate, dailyFortune, drawFortune, listFortunes, rainLine,
+    SleepTimer, pairings, teas, desserts, teaPairing, loadTeaState, saveTeaState,
+    teaTopics, teaTurn, teaPrompt,
     parseAIConfig, readAIConfig, listAIConfigs, saveAIConfig, activateAIConfig, deleteAIConfig,
     listChroniclePosts, saveChroniclePost, deleteChroniclePost, exportBackup, importBackup,
     requestTeaReply, requestModelReply, streamModelReply, siteTransaction

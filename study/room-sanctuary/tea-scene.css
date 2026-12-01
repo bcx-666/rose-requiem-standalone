@@ -259,15 +259,7 @@
   border: 2px solid #74283a;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #a98155;
-  background: #351927 url("../assets/room/heroine_room_portrait_v2_painterly.webp") 50% 13% / 206% auto no-repeat;
-}
-#room-page[data-garment="midnight_thorn"] .tea-message[data-role="assistant"]::before {
-  border-color: #2f4574;
-  box-shadow: 0 0 0 1px #9eb4d6;
-  background: #161826 url("../assets/room/heroine_room_portrait_dark_neutral.webp") 50% 17% / 215% auto no-repeat;
-}
-#room-page[data-garment="midnight_thorn"] .tea-log .tea-message[data-role="assistant"] strong {
-  color: #c5d6ee;
+  background: #351927 url("../assets/character-restricted/portraits/heroine_room_portrait_v2_painterly.webp") 50% 13% / 206% auto no-repeat;
 }
 #room-sheet .tea-log .tea-message[data-role="user"] {
   margin-left: auto;

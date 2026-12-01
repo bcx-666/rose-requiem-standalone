@@ -29,19 +29,13 @@ test('daily fortunes follow the local calendar and every card is drawable', () =
   assert.equal(room.dailyFortune(day(28, 23)).date, '2026-11-28');
 });
 
-test('fortune collection persists once per date, lists newest first, and preserves wardrobe state', () => {
+test('fortune collection persists once per date, lists newest first, and ignores unknown entries', () => {
   const storage = memoryStorage();
   const first = room.drawFortune(day(7), storage);
   const second = room.drawFortune(day(8), storage);
   assert.deepEqual(room.drawFortune(day(7, 23), storage), first);
   assert.deepEqual(room.listFortunes(storage), [second, first]);
   assert.equal(storage.length, 2);
-  room.visitWardrobe(storage);
-  const wardrobeKey = 'rose_requiem_room_v1/wardrobe';
-  assert.deepEqual(JSON.parse(storage.getItem(wardrobeKey)), { equipped: null, outfits: [] });
-  storage.setItem(wardrobeKey, '{"equipped":"rose"}');
-  room.visitWardrobe(storage);
-  assert.equal(storage.getItem(wardrobeKey), '{"equipped":"rose"}');
   storage.setItem('rose_requiem_room_v1/fortune/2026-12-25', 'unrecognized');
   assert.deepEqual(room.listFortunes(storage), [second, first]);
 });
@@ -50,7 +44,6 @@ test('a private-storage failure leaves the current visit playable', () => {
   const denied = { getItem() { throw new Error('denied'); } };
   const card = room.drawFortune(day(14), denied);
   assert.ok(room.listFortunes(denied).some(saved => saved.title === card.title));
-  room.visitWardrobe(denied);
 });
 
 test('rain listening has distinct lines for morning, afternoon, dusk and night', () => {
@@ -249,7 +242,7 @@ test('feet spawn on the parquet; walls, furniture, planters and the raised centr
   }
 });
 test('every furniture approach is reachable from spawn and every other approach by collision-free segments', () => {
-  assert.equal(new Set(hotspots.map(h=>h.id)).size,11);
+  assert.equal(new Set(hotspots.map(h=>h.id)).size,8);
   const destinations = [spawn,...hotspots.map(h=>h.approach)];
   for (const a of destinations) for (const b of destinations) {
     const path = findPath(a,b);

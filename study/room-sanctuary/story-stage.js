@@ -6,15 +6,8 @@
     curious: 'heroine_room_portrait_v2_curious.webp',
     sleepy: 'heroine_room_portrait_v2_sleep.webp'
   };
-  const darkPortraits = {
-    neutral: 'heroine_room_portrait_dark_neutral.webp',
-    gentle: 'heroine_room_portrait_dark_smile.webp',
-    curious: 'heroine_room_portrait_dark_curious.webp',
-    sleepy: 'heroine_room_portrait_dark_sleep.webp'
-  };
-  function portraitFor(mood, dark = false) {
-    const map = dark ? darkPortraits : portraits;
-    return Object.hasOwn(map, mood) ? map[mood] : map.neutral;
+  function portraitFor(mood) {
+    return Object.hasOwn(portraits, mood) ? portraits[mood] : portraits.neutral;
   }
   function loadImage(url) {
     return new Promise(resolve => {
@@ -27,14 +20,12 @@
   function createPortraits(layers, probe = loadImage) {
     const base = layers[0].src;
     const cache = new Map();
-    let current = 0, version = 0, theme = 'default', lastMood = 'neutral';
-    async function setMood(mood) {
-      lastMood = mood;
+    let current = 0, version = 0;
+    return async function setMood(mood) {
       const request = ++version;
-      const map = theme === 'dark' ? darkPortraits : portraits;
-      let url = theme === 'dark' ? new URL(map.neutral, base).href : base;
-      if (Object.hasOwn(map, mood) && (theme === 'dark' || mood !== 'neutral')) {
-        const candidate = new URL(map[mood], base).href;
+      let url = base;
+      if (Object.hasOwn(portraits, mood) && mood !== 'neutral') {
+        const candidate = new URL(portraits[mood], base).href;
         if (!cache.has(candidate)) cache.set(candidate, probe(candidate).catch(() => false));
         if (await cache.get(candidate)) url = candidate;
       }
@@ -44,14 +35,7 @@
       layers[next].classList.add('is-current');
       layers[current].classList.remove('is-current');
       current = next;
-    }
-    setMood.setTheme = nextTheme => {
-      const normalized = nextTheme === 'dark' ? 'dark' : 'default';
-      if (theme === normalized) return;
-      theme = normalized;
-      setMood(lastMood);
     };
-    return setMood;
   }
   // The velvet frame has room for two full lines in the desktop composition.
   function textPages(text) {
@@ -69,7 +53,7 @@
     }
     return pages;
   }
-  const api = {portraits, darkPortraits, portraitFor, createPortraits, textPages};
+  const api = {portraits, portraitFor, createPortraits, textPages};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.RoseStoryStage = api;
 })();

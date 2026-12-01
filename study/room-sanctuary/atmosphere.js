@@ -3,10 +3,6 @@
   'use strict';
   const weatherNames = Object.freeze({rain:'细雨', storm:'夜雷暴雨', snow:'月夜初雪', clear:'暖金晴夜'});
   const weatherKey = 'rose_requiem_room_v1/weather';
-  const scents = {
-    damask:['#f0a38e', '#d95b74'], white_rose:['#d9e7f5', '#eef5fc'],
-    cedar:['#f2bc6d', '#d98742'], tuberose:['#cfa8e8', '#9c72c4']
-  };
   const periods = {
     dawn:['#f2c9aa','#e6b2a0'], afternoon:['#edcc95','#e9bc84'],
     dusk:['#ce8293','#cb876d'], midnight:['#738ebc','#a49bc3']
@@ -120,8 +116,8 @@
       ctx.restore();
     }
   }
-  function paintMotes(ctx, weather, scent, time) {
-    const colors = scents[scent] || ['#f8d6a2','#c69558'];
+  function paintMotes(ctx, weather, time) {
+    const colors = ['#f8d6a2', '#c69558'];
     const count = weather === 'clear' ? 28 : 16;
     for (let i=0; i<count; i++) {
       const grain = grains[i];
@@ -138,7 +134,6 @@
       }
     }
     ctx.globalAlpha = 1;
-    if (scent && Object.hasOwn(scents,scent)) glow(ctx,893,463,265,colors[0],.035);
   }
   function paintHearth(ctx, time, burstAt) {
     const flicker = Math.sin(time*2.8)*.03+Math.sin(time*4.9)*.017;
@@ -158,7 +153,7 @@
   function create(canvas, {position, advance, needsMovementFrames, motion, host=window, storage=browserStorage()}) {
     let ctx;
     try { ctx = canvas.getContext('2d'); } catch { /* The room keeps its CSS lighting. */ }
-    let weather = readWeather(storage), scent = null, lantern = false;
+    let weather = readWeather(storage);
     let poseAnchor;
     let active = false, frame = null, last = null, elapsed = 0, painted = -1, burstAt = -Infinity;
     let dirty = true, drawing = false, nextPeriodCheck = 0, period, lightTimer = null;
@@ -189,8 +184,8 @@
       last = now;
       elapsed += dt;
       const moved = advance(now,dt);
-      // Static mode only repaints after a user change, including moving the lantern.
-      if (ctx && (dirty || (!motion.matches && elapsed-painted>=1/30) || (lantern && moved && motion.matches))) {
+      // Static mode only repaints after a user change.
+      if (ctx && (dirty || (!motion.matches && elapsed-painted>=1/30))) {
         if (!period || now >= nextPeriodCheck) {
           period = periodAt(new Date().getHours());
           nextPeriodCheck = now+30000;
@@ -199,16 +194,9 @@
         ctx.clearRect(0,0,1672,941);
         paintWindow(ctx,weather,t,periods[period][0],motion.matches);
         glow(ctx,889,400,340,periods[period][1],.046);
-        paintMotes(ctx,weather,scent,t);
+        paintMotes(ctx,weather,t);
         paintHearth(ctx,t,motion.matches ? -Infinity : burstAt);
         if (poseAnchor === null) glow(ctx,284,293,95,'#ffbe7f',.16);
-        if (lantern && poseAnchor !== null) {
-          ctx.save();
-          ctx.translate(poseAnchor?.x ?? position.x,poseAnchor?.y ?? position.y-15);
-          ctx.scale(1.25,.72);
-          glow(ctx,0,0,85,'#ffae56',poseAnchor ? .25 : .37);
-          ctx.restore();
-        }
         painted = elapsed;
       }
       dirty = false;
@@ -240,8 +228,6 @@
         try { storage?.setItem(weatherKey,value); } catch { /* Keep the choice in memory. */ }
         invalidate();
       },
-      setScent(value) { scent = Object.hasOwn(scents,value) ? value : null; invalidate(); },
-      setLantern(value) { lantern = Boolean(value); invalidate(); },
       setPoseAnchor(anchor) { poseAnchor = anchor; invalidate(); },
       spark() { if (active && !motion.matches) { burstAt = elapsed; invalidate(); } }
     };

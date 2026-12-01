@@ -104,7 +104,7 @@
       const row = el('div', 'rose-form-row');
       const titleField = el('div', 'rose-field');
       const titleInput = Object.assign(el('input', 'rose-input'), {
-        id: 'chronicle-note-title', type: 'text', placeholder: '例如：雨夜花房手记', maxLength: 120
+        id: 'chronicle-note-title', type: 'text', placeholder: '例如：雨夜书房手记', maxLength: 120
       });
       titleField.append(Object.assign(el('label', '', '标题'), { htmlFor: titleInput.id }), titleInput);
 
@@ -279,27 +279,140 @@
 
     // 1. AI Configuration Panel
     const aiPanel = el('section', 'rose-panel');
-    aiPanel.append(
-      el('h2', 'rose-panel-title', 'AI 模型接口配置'),
-      el('p', 'rose-panel-desc', '用于 Sanctuary 内的茶歇自由对话与炉边夜话互动剧场。若不配置，仍可离线游玩全部内置典藏剧目与茶歇分支。')
-    );
-
-    const activeStatus = el('div', 'rose-status-line' + (activeParsed ? ' is-ok' : ''));
+    const aiHead = el('div', 'rose-panel-head');
+    const activeStatus = el('span', 'rose-badge' + (activeParsed ? ' is-ok' : ''));
     activeStatus.textContent = activeParsed
-      ? `当前启用：${activeParsed.model}（${activeParsed.format.toUpperCase()} · ${activeParsed.endpoint}）`
-      : '当前尚未启用任何 AI 配置（私房将自动使用内置典藏剧场与茶歇回应）。';
-    aiPanel.append(activeStatus);
+      ? `当前启用 · ${activeParsed.model}`
+      : '未启用 · 离线典藏可用';
+    aiHead.append(el('h2', 'rose-panel-title', 'AI 模型接口配置'), activeStatus);
+    aiPanel.append(
+      aiHead,
+      el('p', 'rose-panel-desc', '用于 Sanctuary 茶歇与夜话剧场、Tarot 深度解牌与案前追问。若不配置，仍可离线游玩全部内置典藏与互动分支。')
+    );
 
     const form = el('form', 'rose-form');
     const row1 = el('div', 'rose-form-row');
     const providerField = el('div', 'rose-field');
-    const providerSelect = Object.assign(el('select', 'rose-select'), { id: 'settings-ai-provider' });
+    const providerSelect = Object.assign(el('select', 'rose-select rose-select-native'), {
+      id: 'settings-ai-provider',
+      tabIndex: -1
+    });
+    providerSelect.setAttribute('aria-hidden', 'true');
     for (const [value, info] of Object.entries(PROVIDERS)) {
       const option = el('option', '', info.label);
       option.value = value;
       providerSelect.append(option);
     }
-    providerField.append(Object.assign(el('label', '', '接口协议'), { htmlFor: providerSelect.id }), providerSelect);
+
+    const dropdown = el('div', 'rose-dropdown');
+    const trigger = Object.assign(el('button', 'rose-dropdown-trigger'), {
+      type: 'button',
+      id: 'settings-ai-provider-trigger'
+    });
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', 'settings-ai-provider-menu');
+    const triggerLabel = el('span', 'rose-dropdown-label', PROVIDERS[providerSelect.value]?.label || PROVIDERS.openai.label);
+    const triggerChevron = el('span', 'rose-dropdown-chevron');
+    triggerChevron.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6L8 10.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    trigger.append(triggerLabel, triggerChevron);
+
+    const menu = Object.assign(el('ul', 'rose-dropdown-menu'), {
+      id: 'settings-ai-provider-menu',
+      hidden: true
+    });
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-labelledby', trigger.id);
+
+    const providerEntries = Object.entries(PROVIDERS);
+    const optionEls = providerEntries.map(([value, info]) => {
+      const item = el('li', 'rose-dropdown-option');
+      item.setAttribute('role', 'option');
+      item.tabIndex = -1;
+      item.dataset.value = value;
+      item.append(
+        el('span', 'rose-dropdown-option-mark', '◆'),
+        el('span', 'rose-dropdown-option-label', info.label),
+        el('span', 'rose-dropdown-option-hint', info.model)
+      );
+      return item;
+    });
+    menu.append(...optionEls);
+    dropdown.append(trigger, menu);
+
+    function syncDropdown() {
+      const current = providerSelect.value;
+      triggerLabel.textContent = PROVIDERS[current]?.label || '';
+      for (const item of optionEls) {
+        const selected = item.dataset.value === current;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-selected', String(selected));
+      }
+    }
+
+    function setDropdownOpen(open) {
+      menu.hidden = !open;
+      dropdown.classList.toggle('is-open', open);
+      aiPanel.classList.toggle('has-open-dropdown', open);
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function selectProvider(value, closeMenu = true) {
+      if (!PROVIDERS[value]) return;
+      providerSelect.value = value;
+      syncDropdown();
+      providerSelect.onchange?.();
+      if (closeMenu) {
+        setDropdownOpen(false);
+        trigger.focus();
+      }
+    }
+
+    trigger.onclick = () => {
+      setDropdownOpen(menu.hidden);
+    };
+
+    trigger.onkeydown = event => {
+      const keys = ['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'];
+      if (!keys.includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        setDropdownOpen(false);
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        setDropdownOpen(menu.hidden);
+        return;
+      }
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const idx = Math.max(0, providerEntries.findIndex(([v]) => v === providerSelect.value));
+      const nextIdx = (idx + delta + providerEntries.length) % providerEntries.length;
+      if (menu.hidden) setDropdownOpen(true);
+      selectProvider(providerEntries[nextIdx][0], false);
+    };
+
+    menu.onclick = event => {
+      const item = event.target.closest('.rose-dropdown-option');
+      if (!item) return;
+      selectProvider(item.dataset.value, true);
+    };
+
+    const onDocPointerDown = event => {
+      if (!dropdown.isConnected) {
+        document.removeEventListener('pointerdown', onDocPointerDown);
+        return;
+      }
+      if (!dropdown.contains(event.target)) setDropdownOpen(false);
+    };
+    document.addEventListener('pointerdown', onDocPointerDown);
+
+    syncDropdown();
+    providerField.append(
+      Object.assign(el('label', '', '接口协议'), { htmlFor: trigger.id }),
+      providerSelect,
+      dropdown
+    );
 
     const nameField = el('div', 'rose-field');
     const nameInput = Object.assign(el('input', 'rose-input'), {

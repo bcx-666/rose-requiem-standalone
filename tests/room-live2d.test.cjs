@@ -151,7 +151,7 @@ test('room VM boots and activates with only the original portrait service', () =
     replaceChildren:noop, setAttribute:noop};
   const stub = new Proxy({}, {get:() => noop});
   const window = {RoseStoryStage:{createPortraits:() => noop}, RoseRoomAudio:{create:() => stub},
-    RoseRoomData:{SleepTimer:class {}, readVanity:() => ({}), readWardrobe:() => ({accessories:[]})},
+    RoseRoomData:{SleepTimer:class {}},
     RoseAtmosphere:{weatherNames:{clear:'晴'}}, RoseMovement:{create:() => stub}, RoseStory:{create:() => stub}};
   const observer = class { observe() {} };
   vm.runInNewContext(source('room-sanctuary/room-sanctuary.js'), {window,
@@ -250,48 +250,6 @@ test('back_hair_bonnet stays locked to head node rotation around neckPivot', () 
   const js = source('room-sanctuary/live2d-portrait.js');
   assert.match(js, /const onHead = mesh\.parent === 'head';/);
   assert.doesNotMatch(js, /const onHead = mesh\.parent === 'head' && !bonnet;/);
-});
-
-test('dark rose live2d_dark rig has all 20 valid textures, dark persona, and glacial kinematics', () => {
-  const darkAssets = path.join(root, 'assets/character-restricted/live2d_dark');
-  const darkRig = require(path.join(darkAssets, 'rig_manifest.json'));
-  assert.equal(darkRig.version, 1);
-  assert.equal(darkRig.persona, 'dark');
-  assert.deepEqual(darkRig.canvas, {width:1280, height:1600});
-  assert.deepEqual(darkRig.layers.map(l => l.zOrder), Array.from({length:19}, (_, i) => i));
-  for (const l of [darkRig.compositing.canvasSupport, ...darkRig.layers]) {
-    const [x, y, w, h] = l.rect;
-    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1280 && y + h <= 1600);
-    const bytes = fs.readFileSync(path.join(darkAssets, l.file));
-    if (l.file.endsWith('.png')) {
-      assert.equal(bytes.toString('ascii', 1, 4), 'PNG');
-      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [w, h]);
-    } else assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
-  }
-  const {c, tick} = clock();
-  c.setPersona('dark');
-  c.setPointer(100, -100);
-  c.playMotion('cold_avert');
-  const p = tick(80);
-  assert.equal(p.breathPeriod, 7.2);
-  assert.equal(p.blush, 0);
-  assert.ok(Math.abs(p.tilt) <= 1.8 && Math.abs(p.nod) <= 1.2);
-  assert.ok(p.curious > 0.3);
-});
-
-test('midnight_thorn wardrobe garment persists and switches dark whispers and tea dialogue', () => {
-  const data = require('../study/room-sanctuary/room-sanctuary-data');
-  const movement = require('../study/room-sanctuary/movement');
-  const store = new Map();
-  const storage = {getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, v)};
-  const equipped = data.equipWardrobeItem('midnight_thorn', storage);
-  assert.equal(equipped.equipped, 'midnight_thorn');
-  assert.ok(data.isDarkGarment(equipped.equipped));
-  assert.match(data.darkTeaPrompt, /冷月荆棘礼装/);
-  assert.ok(data.darkTeaTurn('rain').text.length > 10);
-  assert.match(movement.whisperFor('fireplace', {garment: 'midnight_thorn'}), /荆棘/);
-  const unequipped = data.equipWardrobeItem('midnight_thorn', storage);
-  assert.equal(unequipped.equipped, null);
 });
 
 test('actionClips manifest entry exists and computeClipWeight fades cleanly', () => {

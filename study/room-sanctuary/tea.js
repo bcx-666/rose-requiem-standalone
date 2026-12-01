@@ -122,10 +122,9 @@
         }
         rack.append(group);
       }
-      const isDark = () => data.readWardrobe?.().equipped === 'midnight_thorn';
       const seat = button('入座品茶', 'tea-wax-button', () => {
         state.seated = true;
-        const pairing = (isDark() && data.darkTeaPairing ? data.darkTeaPairing : data.teaPairing)(state.tea, state.dessert);
+        const pairing = data.teaPairing(state.tea, state.dessert);
         state.history.push({role:'assistant', content:pairing.reaction});
         state.history = state.history.slice(-40);
         save();
@@ -198,12 +197,11 @@
         state.history = state.history.slice(-40);
         save();
       }
-      const isDark = () => data.readWardrobe?.().equipped === 'midnight_thorn';
       function topics(options) {
         choices.replaceChildren();
         for (const option of options) {
           choices.append(button(option.label, '', () => {
-            const turn = (isDark() && data.darkTeaTurn ? data.darkTeaTurn : data.teaTurn)(option.id);
+            const turn = data.teaTurn(option.id);
             state.history.push({role:'user', content:option.label}, {role:'assistant', content:turn.text});
             persist(); paint();
             topics(turn.choices.length ? turn.choices : data.teaTopics);
@@ -216,7 +214,7 @@
         busy = true;
         send.disabled = true;
         choices.inert = true;
-        status.textContent = isDark() ? '她微微垂眸，指尖轻敲杯沿…' : '她搁下了茶杯，正在回信…';
+        status.textContent = '她搁下了茶杯，正在回信…';
         const index = state.history.indexOf(message);
         paint();
         const row = bubble({role:'assistant', content:''});
@@ -228,14 +226,11 @@
           const config = await data.readAIConfig();
           if (life.aborted) return;
           if (!config) {
-            status.textContent = isDark()
-              ? '还没有配置模型，就别指望我多言。去 Settings 备好，或者先挑桌边的话题。'
-              : '来信还需要在 Settings 配置模型。也可以点桌边的话题，我们慢慢聊。';
+            status.textContent = '来信还需要在 Settings 配置模型。也可以点桌边的话题，我们慢慢聊。';
             return;
           }
-          const prompt = isDark() && data.darkTeaPrompt ? data.darkTeaPrompt : data.teaPrompt;
           const reply = await data.streamModelReply(config, state.history.slice(0, index + 1), life,
-            prompt + '今晚的茶点是' + pairing.label + '。', 450, delta => {
+            data.teaPrompt + '今晚的茶点是' + pairing.label + '。', 450, delta => {
               if (life.aborted) return;
               const nearBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 48;
               text.append(delta);

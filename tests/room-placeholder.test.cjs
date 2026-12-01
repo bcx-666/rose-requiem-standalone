@@ -79,20 +79,29 @@ function createMockIDBFactory(initial = {}) {
   return factory;
 }
 
-test('standalone study shell exposes 4 gothic tabs and removes all upstream iframe scaffolding', () => {
+test('standalone study shell exposes five gothic tabs and removes removed modules and iframe scaffolding', () => {
   const html = read('study/index.html');
-  for (const [view, label] of [['welcome', 'Study'], ['room', 'Sanctuary'], ['chronicle', 'Chronicle'], ['settings', 'Settings']]) {
-    assert.match(html, new RegExp(`data-page="${view}"[^>]*>${label}<`));
+  const navigation = html.match(/<nav\b[^>]*id="global-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const pages = [['welcome', 'Study'], ['room', 'Sanctuary'], ['tarot', 'Tarot'],
+    ['chronicle', 'Chronicle'], ['settings', 'Settings']];
+  const links = [...navigation.matchAll(/<a href="([^"]+)" data-page="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+  assert.deepEqual(links.map(([, href, view, label]) => [href, view, label]),
+    pages.map(([view, label]) => [view === 'welcome' ? './' : '?view=' + view, view, label]));
+  for (const [view] of pages) {
+    assert.match(html, new RegExp(`<section[^>]+id="${view}-page"`));
   }
-  for (const removed of ['profile', 'chat', 'circle', 'letters', 'journal', 'memories', 'core-frame', 'core-page', 'core-theme']) {
+  for (const removed of ['conservatory', 'letters', 'profile', 'chat', 'circle', 'journal', 'memories', 'core-frame', 'core-page', 'core-theme']) {
     assert.doesNotMatch(html, new RegExp(`data-page="${removed}"|id="${removed}"`));
   }
+  assert.doesNotMatch(html, /<iframe\b/i);
   assert.match(html, /data-utility="music"/);
   assert.match(html, /data-utility="settings"/);
   assert.match(html, /id="chronicle-page"/);
   assert.match(html, /id="settings-page"/);
   assert.doesNotMatch(html, /class="rain-home-enter"/);
   assert.match(html, /class="rain-home-return" href="\.\.\/"/);
+  assert.match(html, /src="tarot\/tarot-view\.js"/);
+  assert.doesNotMatch(html, /conservatory\/conservatory-view\.js|letters\/letters-view\.js/);
   assert.match(html, /assets\/character-restricted\/portraits\/heroine_room_portrait_v2_painterly\.webp/);
 
   const legacyFrame = 'core' + '-frame';
@@ -111,6 +120,8 @@ test('standalone study shell exposes 4 gothic tabs and removes all upstream ifra
 
   assert.equal(fs.existsSync(path.join(root, 'study/room')), false);
   assert.equal(fs.existsSync(path.join(root, 'study/core')), false);
+  assert.equal(fs.existsSync(path.join(root, 'study/conservatory')), false);
+  assert.equal(fs.existsSync(path.join(root, 'study/letters')), false);
 });
 
 test('runtime files contain zero upstream identifiers or legacy contacts', () => {
@@ -127,10 +138,11 @@ test('runtime files contain zero upstream identifiers or legacy contacts', () =>
   ];
   const forbidden = new RegExp(forbiddenTerms.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
   const targets = [
-    'index.html', 'config.js', 'tools/serve.py', 'tools/live2d_action_pipeline.py',
+    'index.html', 'config.js', 'tools/serve.py',
     'study/index.html', 'study/study.js', 'study/standalone-views.js', 'study/standalone-views.css',
     'study/integration.css', 'study/navigation.css',
-    ...fs.readdirSync(path.join(root, 'study/room-sanctuary')).map(f => 'study/room-sanctuary/' + f)
+    ...fs.readdirSync(path.join(root, 'study/room-sanctuary')).map(f => 'study/room-sanctuary/' + f),
+    ...fs.readdirSync(path.join(root, 'study/tarot')).map(f => 'study/tarot/' + f)
   ];
   for (const rel of targets) {
     assert.doesNotMatch(read(rel), forbidden, `unexpected upstream pattern in ${rel}`);
@@ -144,7 +156,7 @@ test('character assets are physically isolated under study/assets/character-rest
   assert.ok(fs.existsSync(path.join(restricted, 'chibi/heroine_chibi_v4_q_oil.webp')));
   assert.ok(fs.existsSync(path.join(restricted, 'poses/chibi_pose_tea_sip_sheet.webp')));
   assert.ok(fs.existsSync(path.join(restricted, 'live2d/rig_manifest.json')));
-  assert.ok(fs.existsSync(path.join(restricted, 'live2d_dark/rig_manifest.json')));
+  assert.equal(fs.existsSync(path.join(restricted, 'live2d_dark')), false);
   assert.equal(fs.existsSync(path.join(roomRoot, 'poses')), false);
   assert.equal(fs.existsSync(path.join(roomRoot, 'live2d')), false);
   assert.ok(fs.existsSync(path.join(roomRoot, 'props/overlay_bed_quilt_front.webp')));
@@ -190,11 +202,11 @@ test('RoseRequiemDB auto-upgrades stores and supports AI config, chronicle posts
   const note = await data.saveChroniclePost({ title: '玫瑰手记', subtitle: '夜雨', content: '窗前有一枝红玫瑰。' }, idb);
   assert.equal((await data.listChroniclePosts(idb)).length, 1);
 
-  data.equipWardrobeItem('crimson_cape', storage);
+  data.drawFortune(new Date(2026, 10, 8), storage);
   const safeBackup = await data.exportBackup({ includeApiKeys: false }, idb, storage);
   assert.equal(safeBackup.db.apiConfigs.length, 0);
   assert.equal(safeBackup.db.posts.length, 1);
-  assert.ok(safeBackup.local['rose_requiem_room_v1/wardrobe']);
+  assert.ok(safeBackup.local['rose_requiem_room_v1/fortune/2026-11-08']);
 
   const fullBackup = await data.exportBackup({ includeApiKeys: true }, idb, storage);
   assert.equal(fullBackup.db.apiConfigs.length, 2);
@@ -210,7 +222,7 @@ test('RoseRequiemDB auto-upgrades stores and supports AI config, chronicle posts
   const counts = await data.importBackup(JSON.stringify(fullBackup), freshIdb, freshStorage);
   assert.deepEqual(counts, { posts: 1, memories: 0, apiConfigs: 2, localKeys: 1 });
   assert.equal((await data.listChroniclePosts(freshIdb))[0].id, note.id);
-  assert.equal(data.readWardrobe(freshStorage).equipped, 'crimson_cape');
+  assert.equal(data.listFortunes(freshStorage).length, 1);
 
   await data.deleteAIConfig(secondCfg.id, idb);
   await data.deleteChroniclePost(note.id, idb);

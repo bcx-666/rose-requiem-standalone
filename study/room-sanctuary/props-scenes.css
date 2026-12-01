@@ -1,5 +1,5 @@
 #room-sheet:is([data-scene="tea"], [data-scene="gramophone"], [data-scene="bookshelf"], [data-scene="storybook"],
-               [data-scene="vanity"], [data-scene="fortune"], [data-scene="wardrobe"]) {
+               [data-scene="fortune"]) {
   --frame-width: 34px;
   --surface-inset: 7px;
   --crest-width: 132px;

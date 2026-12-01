@@ -21,7 +21,7 @@ test('floor clicks retain walkable coordinates and project nearby obstacles to r
 test('each furniture approach provides an arrival facing', () => {
   assert.deepEqual(Object.fromEntries(navigation.hotspots.map(h=>[h.id,h.facing])), {
     bed:'left', window:'back', fireplace:'back', 'fireside-chair':'right', desk:'back', bookshelf:'back',
-    'wardrobe-west':'left', tea:'left', gramophone:'front', vanity:'right', 'wardrobe-east':'right'
+    tea:'left', gramophone:'front'
   });
 });
 
@@ -31,13 +31,11 @@ test('local light periods include each boundary and the midnight wrap', () => {
   for (const [hour,name] of Object.entries(expected)) assert.equal(sky.periodAt(Number(hour)),name);
 });
 
-test('idle whispers use weather, hour, perfume, clothing and collected titles', () => {
+test('idle whispers use weather, hour, and collected titles', () => {
   for (const [weather,hint] of Object.entries({rain:'雨',storm:'雷',snow:'雪',clear:'星'})) {
     assert.ok(whisperFor('window',{weather}).includes(hint));
   }
-  assert.match(whisperFor('vanity',{scent:'tuberose'}),/晚香玉/);
-  assert.match(whisperFor('fireplace',{garment:'crimson_cape'}),/斗篷/);
-  assert.match(whisperFor('fireplace',{garment:'lace_shawl'}),/披肩/);
+  assert.match(whisperFor('fireplace',{}),/炉膛/);
   assert.match(whisperFor('tea',{period:'dawn'}),/晨茶/);
   assert.match(whisperFor('tea',{fortuneTitle:'露水手札'}),/《露水手札》/);
   assert.match(whisperFor('bookshelf',{bookmarkTitle:'雾中来信'}),/《雾中来信》/);
@@ -91,26 +89,21 @@ test('four weather presets draw and persist, with one frame source and no inacti
   engine.setWeather('invalid');
   assert.equal(engine.weather,'clear');
   engine.setActive(false);
-  engine.spark(); engine.setScent('cedar');
+  engine.spark();
   assert.equal(scheduled.size,0);
   assert.equal(sky.readWeather({getItem() {throw Error('unavailable');}}),'rain');
 });
 
-test('static mode redraws scent and tracked lantern after a change and then releases its frame', () => {
-  const {engine,calls,position,tick,scheduled,timers} = fixture(true);
+test('static mode redraws after a change and releases its frame, keeping bedside glow when anchored to bed', () => {
+  const {engine,calls,tick,scheduled,timers} = fixture(true);
   engine.setActive(true);
-  engine.setScent('tuberose');
-  engine.setLantern(true);
+  engine.setPoseAnchor(null);
   tick();
-  assert.ok(calls.some(([op,zero,color])=>op==='colorStop' && zero===0 && color==='#cfa8e8'));
-  assert.ok(calls.some(([op,x,y])=>op==='translate' && x===600 && y===415));
+  assert.ok(calls.some(([op,x,y])=>op==='colorStop' && x===0 && y==='#ffbe7f'));
   assert.equal(scheduled.size,0);
-  Object.assign(position,{x:840,y:510});
-  engine.invalidate();
+  engine.setWeather('clear');
   tick();
-  assert.ok(calls.some(([op,x,y])=>op==='translate' && x===840 && y===495));
-  engine.setLantern(false); tick();
-  assert.ok(!calls.some(([op,x])=>op==='translate' && x===840));
+  assert.ok(calls.some(([op])=>op==='clearRect'));
   assert.equal(scheduled.size,0);
   assert.equal(timers.size,1);
   engine.setActive(false);

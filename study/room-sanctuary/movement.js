@@ -34,60 +34,23 @@
     }
   });
   const poseByFurnishing = Object.fromEntries(Object.entries(POSES).map(([id, config]) => [config.furnishing, id]));
-  const scenicStops = ['window','fireplace','bookshelf','tea','vanity','fireside-chair','bed'];
+  const scenicStops = ['window','fireplace','bookshelf','tea','fireside-chair','bed'];
   const restingLabelY = {'fireside-chair':302, tea:562, bed:232};
   const windowLines = {
     rain:'看，这两滴雨沿着窗棂走到一起了。', storm:'刚才那声雷很远。要一起数到下一声吗？',
     snow:'那片雪在玻璃上停了一下，才慢慢化开。', clear:'花圃上方那颗星，从这里看得最清楚。'
   };
-  const perfumeLines = {
-    damask:'手腕上还留着大马士革玫瑰的香气。', white_rose:'白蔷薇的香气，像雨后的清晨。',
-    cedar:'袖口的雪松香被烛火烘暖了。', tuberose:'这时候，晚香玉的香气刚好。'
-  };
   const teaLines = {
     dawn:'第一壶晨茶，我想泡得淡一些。', afternoon:'午后的茶，还有一杯给你。',
     dusk:'趁天色还亮，给杯子添一点热茶吧。', midnight:'夜深了，今晚只温一小壶水。'
   };
-  const darkWindowLines = {
-    rain: '雨声还算安静。你站在那里别动，免得吵了这扇窗。',
-    storm: '雷声近了。怎么，这点动静就让你坐不住了？',
-    snow: '雪落在玻璃上很快会化。像多数人自以为是的执念。',
-    clear: '月色够冷了。今晚这间屋子，总算合我心意。'
-  };
-  const darkPerfumeLines = {
-    damask: '红玫瑰太暖，沾在这件礼装上倒显得格格不入。',
-    white_rose: '白蔷薇的冷意，勉强配得上今夜。',
-    cedar: '雪松够沉静，至少不会像甜香那样令人厌烦。',
-    tuberose: '夜香只在暗处清醒。就像此刻的你我。'
-  };
-  const darkTeaLines = {
-    dawn: '天刚亮就打扰人，你最好有足够分量的理由。',
-    afternoon: '茶已经凉了一半。站好，自己决定喝不喝。',
-    dusk: '天黑下来之前，把你的来意说清楚。',
-    midnight: '夜深了。既已走进这里，就别急着开口告辞。'
-  };
   function whisperFor(stop, context) {
-    if (context.garment === 'midnight_thorn') {
-      if (stop === 'window') return darkWindowLines[context.weather] || darkWindowLines.rain;
-      if (stop === 'vanity') return darkPerfumeLines[context.scent] || '镜子里太冷清。站近点，让我看清你的表情。';
-      if (stop === 'bookshelf') return context.bookmarkTitle
-        ? '《' + context.bookmarkTitle + '》我看完了。下一回，挑点更配得上我时间的书。'
-        : '旧书翻来覆去都是陈词滥调。你若无趣，可别比它们更糟。';
-      if (stop === 'fireside-chair') return '炉火太吵。你站得也太近了。';
-      if (stop === 'bed') return '我要闭目片刻。不准出声，也不准擅自离开。';
-      if (stop === 'fireplace') return '荆棘只扎不知进退的人。别把火光凑到衣角边。';
-      return darkTeaLines[context.period] || darkTeaLines.midnight;
-    }
     if (stop === 'window') return windowLines[context.weather] || windowLines.rain;
-    if (stop === 'vanity') return perfumeLines[context.scent] || '明天，再换一朵新鲜的玫瑰放在镜前。';
     if (stop === 'bookshelf') return context.bookmarkTitle
       ? '《' + context.bookmarkTitle + '》的书签，我夹好了。' : '这本书，还有几页舍不得读完。';
     if (stop === 'fireside-chair') return '壁炉边真暖。今晚就在这里多坐一会儿吧。';
     if (stop === 'bed') return '枕头还留着一点玫瑰香。我想闭一会儿眼。';
     if (stop === 'fireplace') {
-      if (context.garment === 'crimson_cape') return '斗篷上的凉意，一到炉边就散了。';
-      if (context.garment === 'lace_shawl') return '披肩的金线，在火光里也亮起来了。';
-      if (context.lantern) return '提灯的火苗，也跟着炉火轻轻晃呢。';
       return '听，木柴在炉膛里轻轻响了一声。';
     }
     if (context.fortuneTitle) return '今天的《' + context.fortuneTitle + '》，配这杯茶正好。';
@@ -95,7 +58,7 @@
   }
   const compactLabels = {
     bed:'卧床', window:'雨窗', fireplace:'壁炉', 'fireside-chair':'夜话', desk:'书桌', bookshelf:'书架',
-    'wardrobe-west':'西橱', tea:'茶歇', gramophone:'唱机', vanity:'妆台', 'wardrobe-east':'东橱'
+    tea:'茶歇', gramophone:'唱机'
   };
   function element(tag, className, parent) {
     const el = document.createElement(tag);
@@ -187,25 +150,14 @@
     const whisper = element('span','rose-whisper',labelLayer);
     const keys = new Set();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const poseSheets = Object.create(null), darkPoseSheets = Object.create(null), poseOverlays = Object.create(null);
+    const poseSheets = Object.create(null), poseOverlays = Object.create(null);
     const poseItems = Object.fromEntries(nav.hotspots.filter(item => Object.hasOwn(poseByFurnishing,item.id))
       .map(item => [poseByFurnishing[item.id], item]));
     const stops = scenicStops.map(id => nav.hotspots.find(item => item.id === id));
-    const DARK_WALK_FILE = 'heroine_chibi_dark_walk_sheet.webp';
-    const DARK_POSE_FILES = {
-      fireside: 'chibi_pose_dark_fireside_sit_sheet.webp',
-      tea: 'chibi_pose_dark_tea_sip_sheet.webp',
-      bed: 'chibi_pose_dark_bed_sleep_sheet.webp'
-    };
     let pose = 'stand', poseElapsed = 0, poseFrame = -1, idlePose = false;
-    let face = 'front', frameKey = '', still, cycle, walkFrames, darkCycle, darkWalkFrames, path = [], arrival = null;
+    let face = 'front', frameKey = '', still, cycle, walkFrames, path = [], arrival = null;
     let active = false, blocked = false, bedside = false, rippleAnimation;
-    let scent = null, garment = null, lantern = false;
-    let idleAt = 0, bubbleUntil = 0, stride = 0, moving = false, loaded = false, darkLoaded = false;
-    const isDarkGarment = () => garment === 'midnight_thorn';
-    const activeWalkSheet = () => (isDarkGarment() && darkCycle ? darkCycle : cycle);
-    const activeWalkFrames = () => (isDarkGarment() && darkCycle ? darkWalkFrames : walkFrames);
-    const activePoseSheet = id => (isDarkGarment() && darkPoseSheets[id] ? darkPoseSheets[id] : poseSheets[id]);
+    let idleAt = 0, bubbleUntil = 0, stride = 0, moving = false, loaded = false;
     const sky = window.RoseAtmosphere.create(canvas, {
       position, motion:reduced, advance:frame,
       needsMovementFrames:() => active && ((pose !== 'stand' && !reduced.matches) ||
@@ -222,17 +174,15 @@
     }
     function paintActor() {
       const step = moving && !reduced.matches ? [0,1,2,1][Math.floor(stride*7)%4] : 1;
-      const sheet = activeWalkSheet();
-      const frames = activeWalkFrames();
-      const key = (isDarkGarment() && darkCycle ? 'dark:' : '') + face + (sheet ? step : 'still');
-      if (ctx && key !== frameKey && (sheet || still)) {
+      const key = face + (cycle ? step : 'still');
+      if (ctx && key !== frameKey && (cycle || still)) {
         frameKey = key;
-        const rect = sheet ? frames[rows[face]*3+step] : stillFrames[rows[face]];
+        const rect = cycle ? walkFrames[rows[face]*3+step] : stillFrames[rows[face]];
         const scale = Math.min(sprite.height / rect[3], sprite.width / rect[2]);
         const w = rect[2]*scale, h = rect[3]*scale;
         ctx.clearRect(0,0,sprite.width,sprite.height);
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(sheet || still, ...rect, (sprite.width-w)/2,sprite.height-h,w,h);
+        ctx.drawImage(cycle || still, ...rect, (sprite.width-w)/2,sprite.height-h,w,h);
       }
       const depth = actorDepth(position.y);
       actor.style.transform = 'translate('+position.x+'px,'+position.y+'px) scale('+depth+')';
@@ -240,7 +190,7 @@
     }
     function paintPose() {
       if (poseStage.hidden) return;
-      const sheet = activePoseSheet(pose);
+      const sheet = poseSheets[pose];
       if (!sheet) return;
       const {sequence, beat} = POSES[pose];
       const index = sequence[reduced.matches ? 0 : Math.floor(poseElapsed / beat) % sequence.length];
@@ -253,7 +203,7 @@
         0,0,poseSprite.width,poseSprite.height);
     }
     function syncPoseArt() {
-      const visible = Boolean(poseCtx && activePoseSheet(pose) && poseOverlays[pose]);
+      const visible = Boolean(poseCtx && poseSheets[pose] && poseOverlays[pose]);
       if (visible) {
         const config = POSES[pose];
         place(poseSprite,config.sprite);
@@ -291,29 +241,6 @@
       poseOverlay.style.setProperty('--quilt-delay','0s');
       paintPose();
     });
-    function loadDarkArt() {
-      if (darkLoaded) return;
-      darkLoaded = true;
-      const sheet = new Image();
-      sheet.onload = () => {
-        if (sheet.naturalWidth < 3 || sheet.naturalHeight < 4) return;
-        const frames = fitSheet(sheet);
-        if (!frames) return;
-        darkWalkFrames = frames;
-        darkCycle = sheet;
-        frameKey = '';
-        paintActor();
-      };
-      sheet.src = chibiAsset(DARK_WALK_FILE);
-      for (const [id, file] of Object.entries(DARK_POSE_FILES)) {
-        const poseSheet = new Image();
-        poseSheet.onload = () => {
-          darkPoseSheets[id] = poseSheet;
-          if (pose === id && isDarkGarment()) { poseFrame = -1; syncPoseArt(); }
-        };
-        poseSheet.src = poseAsset(file);
-      }
-    }
     function loadArt() {
       if (loaded) return;
       loaded = true;
@@ -333,7 +260,7 @@
         const overlay = new Image();
         overlay.onload = () => {
           poseOverlays[id] = overlay;
-          if (pose === id && activePoseSheet(id)) syncPoseArt();
+          if (pose === id && poseSheets[id]) syncPoseArt();
         };
         overlay.src = propAsset(config.overlay.file);
         const poseSheet = new Image();
@@ -343,7 +270,6 @@
         };
         poseSheet.src = poseAsset(config.sprite.file);
       }
-      if (isDarkGarment()) loadDarkArt();
     }
     function postponeIdle() { idleAt = performance.now() + 10000 + Math.random()*6000; }
     function input() { postponeIdle(); whisper.hidden = true; }
@@ -454,8 +380,7 @@
         idlePose = true;
       }
       whisper.textContent = whisperFor(item.id, {
-        ...getMemory?.(), weather:sky.weather, period:window.RoseAtmosphere.periodAt(new Date().getHours()),
-        scent, garment, lantern
+        ...getMemory?.(), weather:sky.weather, period:window.RoseAtmosphere.periodAt(new Date().getHours())
       });
       element('i','rose-nameplate-art',whisper).setAttribute('aria-hidden','true');
       const resting = POSES[pose]?.sprite;
@@ -566,20 +491,6 @@
       setWeather(id) {
         sky.setWeather(id);
         if (!sky.supported) atmosphere.dataset.weather = sky.weather;
-      },
-      setScent(id) { scent = id; sky.setScent(id); },
-      setWardrobe(state) {
-        const prev = garment;
-        garment = state?.equipped;
-        lantern = Boolean(state?.accessories?.includes('brass_lantern'));
-        sky.setLantern(lantern);
-        if (isDarkGarment() && loaded) loadDarkArt();
-        if (prev !== garment) {
-          frameKey = '';
-          poseFrame = -1;
-          paintActor();
-          if (pose !== 'stand') syncPoseArt();
-        }
       },
       spark:sky.spark
     };

@@ -95,7 +95,7 @@ class RoomArtTests(unittest.TestCase):
                     self.assertEqual(ImageStat.Stat(differences).rms, [0, 0, 0])
 
     def test_wave_two_scene_and_card_formats(self):
-        scenes = ("vanity_table_bg", "fortune_table_bg", "wardrobe_interior_bg")
+        scenes = ("fortune_table_bg",)
         cards = ("fortune_card_back", "fortune_card_front_frame")
         for names, size in ((scenes, (1536, 1024)), (cards, (512, 768))):
             for name in names:
@@ -104,12 +104,9 @@ class RoomArtTests(unittest.TestCase):
                     self.assertEqual((art.format, art.mode, art.size), ("WEBP", "RGB", size))
 
     def test_wave_two_props_keep_transparent_margins_and_placement(self):
-        vanity = ("perfume_damask", "perfume_white_rose", "perfume_cedar", "perfume_tuberose",
-                  "vanity_hand_mirror", "vanity_sachet")
         emblems = ("emblem_rose", "emblem_white_blossom", "emblem_hearth_gold", "emblem_moon_herb")
-        wardrobe = ("outfit_crimson_cape", "outfit_lace_shawl", "outfit_rose_brooch", "outfit_brass_lantern")
-        for name in vanity + emblems + wardrobe:
-            side = 256 if name in emblems else 384
+        for name in emblems:
+            side = 256
             with self.subTest(name=name), Image.open(ART / "props" / "wave2" / f"{name}.webp") as art:
                 self.assertEqual((art.format, art.mode, art.size), ("WEBP", "RGBA", (side, side)))
                 alpha = art.getchannel("A")
@@ -117,10 +114,7 @@ class RoomArtTests(unittest.TestCase):
                 left, top, right, bottom = alpha.getbbox()
                 self.assertGreater(min(left, top, side - right, side - bottom), 0)
                 self.assertLessEqual(abs(left + right - side), 2)
-                if name in vanity:
-                    self.assertEqual(bottom, 352)
-                else:
-                    self.assertLessEqual(abs(top + bottom - side), 2)
+                self.assertLessEqual(abs(top + bottom - side), 2)
 
     def test_wave_one_scene_and_cover_formats(self):
         scenes = ("tea_table_bg", "gramophone_stage_bg", "bookshelf_bg", "storybook_open_bg")

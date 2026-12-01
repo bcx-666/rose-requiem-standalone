@@ -17,16 +17,14 @@
   const audio = window.RoseRoomAudio.create();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const live2d = window.RoseLive2DPortrait?.create?.(portrait, {
-    baseUrl: window.RoseCharacterPack?.live2dBase?.(false) || 'assets/character-restricted/live2d/',
+    baseUrl: window.RoseCharacterPack?.live2dBase?.() || 'assets/character-restricted/live2d/',
     reducedMotion: motion
   });
-  let portraitMood = 'neutral', darkPersona = false;
+  let portraitMood = 'neutral';
   function setMood(mood) {
     setFallbackMood(mood);
     live2d?.setMood?.(mood);
-    const gesture = darkPersona
-      ? {curious: 'cold_stare', gentle: 'cold_stare', sleepy: 'goodnight'}[mood]
-      : {curious: 'curious_tilt', gentle: 'shy_blush', sleepy: 'goodnight'}[mood];
+    const gesture = {curious: 'curious_tilt', gentle: 'shy_blush', sleepy: 'goodnight'}[mood];
     if (gesture && mood !== portraitMood) live2d?.playMotion?.(gesture);
     portraitMood = mood;
   }
@@ -151,8 +149,7 @@
   const subtitles = {
     window: 'Rose Rain Window', bed: 'Velvet Bedchamber', fireplace: 'Fireside Music Box',
     tea: 'Evening Tea Salon', gramophone: 'Brass Gramophone', bookshelf: 'Manor Library',
-    storybook: 'The Open Storybook', vanity: 'Candlelit Vanity', fortune: 'Rose Fortunes',
-    wardrobe: 'Carved Wardrobe'
+    storybook: 'The Open Storybook', fortune: 'Rose Fortunes'
   };
   function openSheet(title, scene, furnishing = scene) {
     cancelSpeech();
@@ -189,20 +186,6 @@
   function fortunes(mode) {
     const signal = openSheet('玫瑰签匣', 'fortune');
     window.RoseFortune.open(sheetBody, {mode, audio, signal});
-  }
-  function wearWardrobe(state) {
-    darkPersona = state?.equipped === 'midnight_thorn';
-    page.dataset.garment = state?.equipped || '';
-    page.dataset.persona = darkPersona ? 'dark' : 'default';
-    page.dataset.accessories = (state?.accessories || []).join(' ');
-    setFallbackMood.setTheme?.(darkPersona ? 'dark' : 'default');
-    live2d?.setBaseUrl?.(window.RoseCharacterPack?.live2dBase?.(darkPersona)
-      || (darkPersona ? 'assets/character-restricted/live2d_dark/' : 'assets/character-restricted/live2d/'));
-    movement.setWardrobe(state);
-  }
-  function openWardrobe(side) {
-    const signal = openSheet('雕花玫瑰衣橱', 'wardrobe');
-    window.RoseWardrobe.open(sheetBody, signal, {side, mood: data.readVanity().mood, onEquip: wearWardrobe});
   }
   function refreshWeather() {
     const button = byId('room-weather');
@@ -254,12 +237,6 @@
     clearInterval(clock);
     syncSleep();
     if (finished && !muted) audio.chime();
-    if (darkPersona) {
-      talk(finished
-        ? '时间到了。睁开眼——我给了你休息的宽限，现在该清醒了。'
-        : '醒了就自己起身。桌上的水我没替你温，冷一点正好醒神。');
-      return;
-    }
     talk(finished ? '约好的时间到了。我把床幔掀开一点，等你慢慢醒来。' : '醒了？床边还温着一杯清水。等眼睛适应了灯光，再起来吧。');
   }
   function countdown() {
@@ -279,19 +256,15 @@
     page.querySelectorAll('[data-minutes]').forEach(button => button.setAttribute('aria-pressed', 'false'));
     syncSleep();
     startClock();
-    talk(darkPersona
-      ? ['灯已经熄了。要睡就老实闭眼，别发出多余的声音。', '这间屋子的夜归我守着，不会放任何东西进来打扰你。']
-      : ['我把灯芯调低了。被角在这里，听着窗外的雨歇一会儿吧。', '今晚的最后一盏灯由我来守。晚安。']);
+    talk(['我把灯芯调低了。被角在这里，听着窗外的雨歇一会儿吧。', '今晚的最后一盏灯由我来守。晚安。']);
   }
   function interact(id) {
     if (!active || timer.active) return;
     switch (id) {
       case 'window':
-        menu(id, '玫瑰雨窗', darkPersona
-          ? '窗台上的蓝玫瑰带着露水。别碰刺，选你想做的事。'
-          : '花瓶里有一枝刚剪下的玫瑰，花梗上系着一张小签。', [
+        menu(id, '玫瑰雨窗', '花瓶里有一枝刚剪下的玫瑰，花梗上系着一张小签。', [
           ['摘取今日玫瑰签语', () => fortunes('today')],
-          ['倚窗听雨', () => { rain = true; updateSound(); talk(darkPersona && data.darkRainLine ? data.darkRainLine() : data.rainLine()); }],
+          ['倚窗听雨', () => { rain = true; updateSound(); talk(data.rainLine()); }],
           ['翻看玫瑰签匣', () => fortunes('album')]
         ]);
         break;
@@ -306,9 +279,7 @@
         });
         break;
       case 'bed':
-        menu(id, '玫瑰帷床', darkPersona
-          ? '帷幔已经拉严了。决定好是休息，还是继续站着。'
-          : '我刚翻过枕头，靠窗的那一面凉一些。', [
+        menu(id, '玫瑰帷床', '我刚翻过枕头，靠窗的那一面凉一些。', [
           ['晚安助眠模式', goodnight],
           ['在床上小憩一会儿', () => {
             closeSheet();
@@ -324,9 +295,7 @@
       case 'fireplace':
         movement.spark();
         audio.crackle();
-        menu(id, '炉边八音盒', darkPersona
-          ? '火星太喧闹了。八音盒要开要停，你来定。'
-          : '新柴在炉膛里轻轻响了一声。', [
+        menu(id, '炉边八音盒', '新柴在炉膛里轻轻响了一声。', [
           [music ? '停下八音盒' : '转动八音盒的发条', () => { toggleMusic(); closeSheet(); }],
           ['再添一块木柴', () => { closeSheet(); movement.spark(); audio.crackle(); }]
         ]);
@@ -338,16 +307,6 @@
       case 'fireside-chair':
         story.setup();
         movement.setPose?.('fireside');
-        break;
-      case 'vanity':
-        window.RoseVanity.open(sheetBody, openSheet('烛光梳妆镜台', 'vanity'), {
-          audio, onScentChange: scent => movement.setScent(scent),
-          onOpenWardrobe: () => openWardrobe('west')
-        });
-        break;
-      case 'wardrobe-east':
-      case 'wardrobe-west':
-        openWardrobe(id === 'wardrobe-east' ? 'east' : 'west');
         break;
     }
   }
@@ -397,8 +356,6 @@
     refreshWeather();
   };
   refreshWeather();
-  movement.setScent(data.readVanity().scent);
-  wearWardrobe(data.readWardrobe());
   byId('room-hints').onclick = event => {
     hints = !hints;
     movement.setHints(hints);
@@ -472,12 +429,17 @@
         clearTimeout(reveal);
         return;
       }
+      try {
+        const sharedWeather = window.RoseAtmosphere.readWeather(window.localStorage);
+        if (sharedWeather && sharedWeather !== movement.weather) {
+          movement.setWeather(sharedWeather);
+          refreshWeather();
+        }
+      } catch { /* Ignore storage errors in restricted environments. */ }
       resize();
       if (!visited) {
         visited = true;
-        talk(darkPersona
-          ? '雨声吵得人心烦。既然推门进来了，就站定说话——\n今夜的时间归我支配，别浪费在无谓的寒暄上。'
-          : '外面的雨又密了一些。壁炉里的火还暖着，\n如果你不急着离开，要不要在这里坐一会儿，听一段新的故事？');
+        talk('外面的雨又密了一些。壁炉里的火还暖着，\n如果你不急着离开，要不要在这里坐一会儿，听一段新的故事？');
       } else if (speech) type();
       if (timer.active) startClock();
     }

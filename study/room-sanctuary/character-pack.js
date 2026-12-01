@@ -6,7 +6,6 @@
   const chibiDir = base + 'chibi/';
   const posesDir = base + 'poses/';
   const live2dDir = base + 'live2d/';
-  const live2dDarkDir = base + 'live2d_dark/';
 
   const resolve = (prefix, file) => new URL(prefix + file, document.baseURI).href;
 
@@ -16,12 +15,11 @@
     chibiDir,
     posesDir,
     live2dDir,
-    live2dDarkDir,
     portraitPath: file => portraitsDir + file,
     portraitUrl: file => resolve(portraitsDir, file),
     chibiUrl: file => resolve(chibiDir, file),
     poseUrl: file => resolve(posesDir, file),
-    live2dBase: dark => (dark ? live2dDarkDir : live2dDir)
+    live2dBase: () => live2dDir
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;

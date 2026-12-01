@@ -85,3 +85,124 @@ test('streamOfflineText streams cleanly and honours abort signals', async () => 
   const aborted = await manorAI.streamOfflineText('不会被完整输出', { signal: ctrl.signal });
   assert.equal(aborted, '');
 });
+
+test('collectManorContext aggregates observatory, fortune, filtered chronicle notes, and honors memoryPrefs', () => {
+  const store = mockStorage({
+    [manorAI.STORAGE_KEYS.persona]: 'classic',
+    [manorAI.STORAGE_KEYS.weather]: 'snow',
+    [manorAI.STORAGE_KEYS.observatoryProfile]: JSON.stringify({
+      label: '观测者',
+      dateStr: '1998-06-21',
+      timeStr: '20:30',
+      cityName: '北京',
+      bigThree: '太阳巨蟹座 · 月亮双子座 · 上升水瓶座'
+    }),
+    [manorAI.STORAGE_KEYS.observatorySnapshot]: JSON.stringify({
+      mode: 'transit',
+      moonPhase: '满月 · 望舒',
+      illumination: 99,
+      retrograde: ['水星'],
+      topAspect: '金星拱木星(1.2°)'
+    }),
+    'rose_requiem_room_v1/fortune/2026-12-01': '铜壶初沸'
+  });
+
+  const ctx = manorAI.collectManorContext(store, {
+    chronicleNotes: [
+      { title: '加密秘密', category: '🔒 密码日记本', content: '不应被带入上下文', locked: false },
+      { title: '锁定片段', category: '玫瑰庄园', content: '锁定内容不应带入', locked: true },
+      { title: '夜雨随笔', category: '黄铜星象台', content: '今夜听雨整理了近期行运笔记。', locked: false }
+    ]
+  });
+
+  assert.equal(ctx.observatoryProfile.cityName, '北京');
+  assert.equal(ctx.observatorySnapshot.moonPhase, '满月 · 望舒');
+  assert.equal(ctx.fortune.title, '铜壶初沸');
+  assert.equal(ctx.chronicleNotes.length, 1);
+  assert.equal(ctx.chronicleNotes[0].title, '夜雨随笔');
+
+  const fullSummary = manorAI.formatContextSummary(ctx);
+  assert.match(fullSummary, /太阳巨蟹座/);
+  assert.match(fullSummary, /满月 · 望舒/);
+  assert.match(fullSummary, /铜壶初沸/);
+  assert.match(fullSummary, /夜雨随笔/);
+  assert.doesNotMatch(fullSummary, /不应被带入/);
+
+  const trimmedSummary = manorAI.formatContextSummary(ctx, {
+    memoryPrefs: { observatory: true, tarot: false, fortune: false, chronicle: false }
+  });
+  assert.match(trimmedSummary, /满月 · 望舒/);
+  assert.doesNotMatch(trimmedSummary, /铜壶初沸/);
+  assert.doesNotMatch(trimmedSummary, /夜雨随笔/);
+});
+
+test('stripStageMarkup and parseStageActions strip streaming fragments and sanitize valid stage actions', () => {
+  assert.equal(manorAI.stripStageMarkup('星盘已经展开。[[STA'), '星盘已经展开。');
+  assert.equal(manorAI.stripStageMarkup('星盘已经展开。\n[[STAGE:{"focusPlanet":"mars"}]]'), '星盘已经展开。');
+
+  const raw = [
+    '土星正在敲击你的第十宫边界。',
+    '[[STAGE:{"focusPlanet":"saturn","highlightAspect":["saturn","moon"],"shiftDays":7,"suggestions":["土星何时会退行？","第十宫与工作有关吗？","下一满月呢？","第四条应被截断"],"mood":"invalid_mood"}]]'
+  ].join('\n');
+
+  const parsed = manorAI.parseStageActions(raw);
+  assert.equal(parsed.cleanText, '土星正在敲击你的第十宫边界。');
+  assert.equal(parsed.actions.focusPlanet, 'saturn');
+  assert.deepEqual(parsed.actions.highlightAspect, ['saturn', 'moon']);
+  assert.equal(parsed.actions.shiftDays, 7);
+  assert.equal(parsed.actions.suggestions.length, 3);
+  assert.equal(parsed.actions.mood, null);
+});
+
+test('Observatory AI prompts, Dual-Candle parsing, and Chronicle condense work consistently', () => {
+  const sampleChart = {
+    mode: 'transit',
+    dateISO: '2026-12-01T12:00:00Z',
+    dateLabel: '2026-12-01 20:00 (UTC+8)',
+    location: { label: '北京' },
+    bigThree: '太阳射手座 · 月亮处女座 · 上升巨蟹座',
+    epigram: '半弦折冲，见分寸。',
+    moon: { illumination: 0.72, sign: { zhName: '处女座' }, phase: { zhName: '上弦月 · 决断' } },
+    planets: [
+      { id: 'sun', zhName: '太阳', glyph: '☉', sign: { zhName: '射手座' }, degreeText: '09°30′', house: 6, retrograde: false },
+      { id: 'mercury', zhName: '水星', glyph: '☿', sign: { zhName: '射手座' }, degreeText: '04°10′', house: 6, retrograde: true }
+    ],
+    retrogradePlanets: [{ id: 'mercury', zhName: '水星' }],
+    aspects: [
+      { a: 'sun', b: 'mercury', aName: '太阳', bName: '水星', zhName: '合相', orb: 5.3 }
+    ]
+  };
+
+  const readingPrompt = manorAI.buildObservatoryReadingPrompt({
+    chart: sampleChart,
+    focusTarget: { kind: 'planet', planet: sampleChart.planets[1] },
+    persona: 'dark',
+    context: { weatherLabel: '细雨', personaLabel: '午夜荆棘' }
+  });
+  assert.match(readingPrompt.systemPrompt, /黄铜星象台/);
+  assert.match(readingPrompt.messages[0].content, /水星/);
+
+  const dualPrompt = manorAI.buildDualCandlePrompt({ chart: sampleChart });
+  assert.match(dualPrompt.systemPrompt, /\[\[ROSE\]\]/);
+  assert.match(dualPrompt.systemPrompt, /\[\[THORN\]\]/);
+
+  const parsedDual = manorAI.parseDualCandleReply(
+    '[[ROSE]]\n先安顿好作息。\n[[THORN]]\n别再拖延决策。\n[[STAGE:{"focusPlanet":"mercury"}]]'
+  );
+  assert.equal(parsedDual.roseText, '先安顿好作息。');
+  assert.equal(parsedDual.thornText, '别再拖延决策。');
+  assert.equal(parsedDual.actions.focusPlanet, 'mercury');
+
+  const offDual = manorAI.offlineDualCandle({ chart: sampleChart, question: '换工作吗' });
+  assert.match(offDual.roseText, /换工作吗/);
+  assert.match(offDual.thornText, /换工作吗/);
+
+  const condensed = manorAI.offlineChronicleCondense({
+    chart: sampleChart,
+    readingText: '水星逆行提醒梳理旧稿。[[STAGE:{"focusPlanet":"mercury"}]]',
+    qaHistory: [{ q: '何时适合重启？', a: '顺行之后。' }]
+  });
+  assert.equal(condensed.category, '黄铜星象台');
+  assert.match(condensed.content, /水星逆行提醒梳理旧稿/);
+  assert.doesNotMatch(condensed.content, /\[\[STAGE/);
+});

@@ -6,6 +6,7 @@
     welcome: 'The Study',
     room: 'Sanctuary',
     tarot: 'Tarot',
+    observatory: 'Observatory',
     chronicle: 'Chronicle',
     settings: 'Settings'
   };
@@ -14,6 +15,9 @@
     sanctuary: 'room',
     oracle: 'tarot',
     divination: 'tarot',
+    astrology: 'observatory',
+    astrolabe: 'observatory',
+    stars: 'observatory',
     journal: 'chronicle',
     memories: 'chronicle',
     more: 'settings'
@@ -58,7 +62,8 @@
 
   function standaloneViews() {
     return {
-      tarot: window.RoseTarotView
+      tarot: window.RoseTarotView,
+      observatory: window.RoseObservatoryView
     };
   }
 

@@ -79,11 +79,11 @@ function createMockIDBFactory(initial = {}) {
   return factory;
 }
 
-test('standalone study shell exposes five gothic tabs and removes removed modules and iframe scaffolding', () => {
+test('standalone study shell exposes six gothic tabs and removes removed modules and iframe scaffolding', () => {
   const html = read('study/index.html');
   const navigation = html.match(/<nav\b[^>]*id="global-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const pages = [['welcome', 'Study'], ['room', 'Sanctuary'], ['tarot', 'Tarot'],
-    ['chronicle', 'Chronicle'], ['settings', 'Settings']];
+    ['observatory', 'Observatory'], ['chronicle', 'Chronicle'], ['settings', 'Settings']];
   const links = [...navigation.matchAll(/<a href="([^"]+)" data-page="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
   assert.deepEqual(links.map(([, href, view, label]) => [href, view, label]),
     pages.map(([view, label]) => [view === 'welcome' ? './' : '?view=' + view, view, label]));
@@ -96,11 +96,13 @@ test('standalone study shell exposes five gothic tabs and removes removed module
   assert.doesNotMatch(html, /<iframe\b/i);
   assert.match(html, /data-utility="music"/);
   assert.match(html, /data-utility="settings"/);
+  assert.match(html, /id="observatory-page"/);
   assert.match(html, /id="chronicle-page"/);
   assert.match(html, /id="settings-page"/);
   assert.doesNotMatch(html, /class="rain-home-enter"/);
   assert.match(html, /class="rain-home-return" href="\.\.\/"/);
   assert.match(html, /src="tarot\/tarot-view\.js"/);
+  assert.match(html, /src="observatory\/observatory-view\.js"/);
   assert.doesNotMatch(html, /conservatory\/conservatory-view\.js|letters\/letters-view\.js/);
   assert.match(html, /assets\/character-restricted\/portraits\/heroine_room_portrait_v2_painterly\.webp/);
 
@@ -142,7 +144,10 @@ test('runtime files contain zero upstream identifiers or legacy contacts', () =>
     'study/index.html', 'study/study.js', 'study/standalone-views.js', 'study/standalone-views.css',
     'study/integration.css', 'study/navigation.css',
     ...fs.readdirSync(path.join(root, 'study/room-sanctuary')).map(f => 'study/room-sanctuary/' + f),
-    ...fs.readdirSync(path.join(root, 'study/tarot')).map(f => 'study/tarot/' + f)
+    ...fs.readdirSync(path.join(root, 'study/tarot')).map(f => 'study/tarot/' + f),
+    ...fs.readdirSync(path.join(root, 'study/observatory'))
+      .filter(f => /\.(js|css)$/.test(f))
+      .map(f => 'study/observatory/' + f)
   ];
   for (const rel of targets) {
     assert.doesNotMatch(read(rel), forbidden, `unexpected upstream pattern in ${rel}`);

@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "count": 77,
+  "groups": {
+    "A": "Scenes, backdrops and desk props",
+    "B": "Interactive astrolabe mechanical layers",
+    "C": "Lunar phases",
+    "D": "Planetary seals",
+    "E": "Zodiac medallions",
+    "F": "UI frames, plaques, crests, buttons and ornaments"
+  },
+  "assets": [
+    {
+      "id": "obs_stage_bg",
+      "group": "A",
+      "path": "obs_stage_bg.webp",
+      "width": 2560,
+      "height": 1440,
+      "mode": "RGB",
+      "role": "Astrolabe stage backdrop"
+    },
+    {
+      "id": "obs_scroll_bg",
+      "group": "A",
+      "path": "obs_scroll_bg.webp",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "role": "Ephemeris reading backdrop"
+    },
+    {
+      "id": "obs_poster_bg",
+      "group": "A",
+      "path": "obs_poster_bg.webp",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "role": "Portrait chart export backdrop"
+    },
+    {
+      "id": "prop_obs_armillary_left",
+      "group": "A",
+      "path": "prop_obs_armillary_left.webp",
+      "width": 512,
+      "height": 640,
+      "mode": "RGBA",
+      "role": "Left observatory desk prop"
+    },
+    {
+      "id": "prop_obs_telescope_right",
+      "group": "A",
+      "path": "prop_obs_telescope_right.webp",
+      "width": 512,
+      "height": 640,
+      "mode": "RGBA",
+      "role": "Right observatory desk prop"
+    },
+    {
+      "id": "wheel_outer_bezel",
+      "group": "B",
+      "path": "wheel/wheel_outer_bezel.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "role": "Astrolabe outer bezel"
+    },
+    {
+      "id": "wheel_inner_dial",
+      "group": "B",
+      "path": "wheel/wheel_inner_dial.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "role": "Celestial starfield dial"
+    },
+    {
+      "id": "wheel_cardinal_compass",
+      "group": "B",
+      "path": "wheel/wheel_cardinal_compass.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "role": "Cardinal axis accent ring"
+    },
+    {
+      "id": "wheel_alidade_pointer",
+      "group": "B",
+      "path": "wheel/wheel_alidade_pointer.webp",
+      "width": 1024,
+      "height": 128,
+      "mode": "RGBA",
+      "role": "Horizontal astrolabe sight rule"
+    },
+    {
+      "id": "wheel_center_rose_hub",
+      "group": "B",
+      "path": "wheel/wheel_center_rose_hub.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Astrolabe central pivot cap"
+    },
+    {
+      "id": "moon_01_new",
+      "group": "C",
+      "path": "moons/moon_01_new.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "New Moon"
+    },
+    {
+      "id": "moon_02_waxing_crescent",
+      "group": "C",
+      "path": "moons/moon_02_waxing_crescent.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Waxing Crescent"
+    },
+    {
+      "id": "moon_03_first_quarter",
+      "group": "C",
+      "path": "moons/moon_03_first_quarter.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "First Quarter"
+    },
+    {
+      "id": "moon_04_waxing_gibbous",
+      "group": "C",
+      "path": "moons/moon_04_waxing_gibbous.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Waxing Gibbous"
+    },
+    {
+      "id": "moon_05_full",
+      "group": "C",
+      "path": "moons/moon_05_full.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Full Moon"
+    },
+    {
+      "id": "moon_06_waning_gibbous",
+      "group": "C",
+      "path": "moons/moon_06_waning_gibbous.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Waning Gibbous"
+    },
+    {
+      "id": "moon_07_last_quarter",
+      "group": "C",
+      "path": "moons/moon_07_last_quarter.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Last Quarter"
+    },
+    {
+      "id": "moon_08_waning_crescent",
+      "group": "C",
+      "path": "moons/moon_08_waning_crescent.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Waning Crescent"
+    },
+    {
+      "id": "planet_sun",
+      "group": "D",
+      "path": "planets/planet_sun.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Sun planetary seal"
+    },
+    {
+      "id": "planet_moon",
+      "group": "D",
+      "path": "planets/planet_moon.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Moon planetary seal"
+    },
+    {
+      "id": "planet_mercury",
+      "group": "D",
+      "path": "planets/planet_mercury.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Mercury planetary seal"
+    },
+    {
+      "id": "planet_venus",
+      "group": "D",
+      "path": "planets/planet_venus.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Venus planetary seal"
+    },
+    {
+      "id": "planet_mars",
+      "group": "D",
+      "path": "planets/planet_mars.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Mars planetary seal"
+    },
+    {
+      "id": "planet_jupiter",
+      "group": "D",
+      "path": "planets/planet_jupiter.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Jupiter planetary seal"
+    },
+    {
+      "id": "planet_saturn",
+      "group": "D",
+      "path": "planets/planet_saturn.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Saturn planetary seal"
+    },
+    {
+      "id": "planet_uranus",
+      "group": "D",
+      "path": "planets/planet_uranus.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Uranus planetary seal"
+    },
+    {
+      "id": "planet_neptune",
+      "group": "D",
+      "path": "planets/planet_neptune.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Neptune planetary seal"
+    },
+    {
+      "id": "planet_pluto",
+      "group": "D",
+      "path": "planets/planet_pluto.webp",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "role": "Pluto planetary seal"
+    },
+    {
+      "id": "zodiac_01_aries",
+      "group": "E",
+      "path": "zodiac/zodiac_01_aries.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Aries zodiac medallion"
+    },
+    {
+      "id": "zodiac_02_taurus",
+      "group": "E",
+      "path": "zodiac/zodiac_02_taurus.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Taurus zodiac medallion"
+    },
+    {
+      "id": "zodiac_03_gemini",
+      "group": "E",
+      "path": "zodiac/zodiac_03_gemini.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Gemini zodiac medallion"
+    },
+    {
+      "id": "zodiac_04_cancer",
+      "group": "E",
+      "path": "zodiac/zodiac_04_cancer.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Cancer zodiac medallion"
+    },
+    {
+      "id": "zodiac_05_leo",
+      "group": "E",
+      "path": "zodiac/zodiac_05_leo.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Leo zodiac medallion"
+    },
+    {
+      "id": "zodiac_06_virgo",
+      "group": "E",
+      "path": "zodiac/zodiac_06_virgo.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Virgo zodiac medallion"
+    },
+    {
+      "id": "zodiac_07_libra",
+      "group": "E",
+      "path": "zodiac/zodiac_07_libra.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Libra zodiac medallion"
+    },
+    {
+      "id": "zodiac_08_scorpio",
+      "group": "E",
+      "path": "zodiac/zodiac_08_scorpio.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Scorpio zodiac medallion"
+    },
+    {
+      "id": "zodiac_09_sagittarius",
+      "group": "E",
+      "path": "zodiac/zodiac_09_sagittarius.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Sagittarius zodiac medallion"
+    },
+    {
+      "id": "zodiac_10_capricorn",
+      "group": "E",
+      "path": "zodiac/zodiac_10_capricorn.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Capricorn zodiac medallion"
+    },
+    {
+      "id": "zodiac_11_aquarius",
+      "group": "E",
+      "path": "zodiac/zodiac_11_aquarius.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Aquarius zodiac medallion"
+    },
+    {
+      "id": "zodiac_12_pisces",
+      "group": "E",
+      "path": "zodiac/zodiac_12_pisces.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Pisces zodiac medallion"
+    },
+    {
+      "id": "obs_panel_9slice",
+      "group": "F",
+      "path": "ui/obs_panel_9slice.webp",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "role": "Hollow panel border for CSS border-image"
+    },
+    {
+      "id": "obs_tile_frame",
+      "group": "F",
+      "path": "ui/obs_tile_frame.webp",
+      "width": 960,
+      "height": 538,
+      "mode": "RGBA",
+      "role": "Filled mode tile frame"
+    },
+    {
+      "id": "obs_archive_card_frame",
+      "group": "F",
+      "path": "ui/obs_archive_card_frame.webp",
+      "width": 960,
+      "height": 545,
+      "mode": "RGBA",
+      "role": "Saved chart archive card frame"
+    },
+    {
+      "id": "obs_mode_crest",
+      "group": "F",
+      "path": "ui/obs_mode_crest.webp",
+      "width": 640,
+      "height": 240,
+      "mode": "RGBA",
+      "role": "Idle bilingual chart mode tab crest"
+    },
+    {
+      "id": "obs_mode_crest_active",
+      "group": "F",
+      "path": "ui/obs_mode_crest_active.webp",
+      "width": 640,
+      "height": 240,
+      "mode": "RGBA",
+      "role": "bilingual chart mode tab crest (active illumination)"
+    },
+    {
+      "id": "obs_badge_plaque",
+      "group": "F",
+      "path": "ui/obs_badge_plaque.webp",
+      "width": 960,
+      "height": 288,
+      "mode": "RGBA",
+      "role": "Two-line Observatory header title cartouche"
+    },
+    {
+      "id": "obs_input_frame",
+      "group": "F",
+      "path": "ui/obs_input_frame.webp",
+      "width": 960,
+      "height": 192,
+      "mode": "RGBA",
+      "role": "Ask the Stars standalone text input bezel"
+    },
+    {
+      "id": "obs_epigram_frame",
+      "group": "F",
+      "path": "ui/obs_epigram_frame.webp",
+      "width": 960,
+      "height": 210,
+      "mode": "RGBA",
+      "role": "Daily astrological epigram banner below the wheel"
+    },
+    {
+      "id": "obs_whisper_scroll",
+      "group": "F",
+      "path": "ui/obs_whisper_scroll.webp",
+      "width": 960,
+      "height": 224,
+      "mode": "RGBA",
+      "role": "Lunar ritual quotation scroll"
+    },
+    {
+      "id": "obs_button_plate",
+      "group": "F",
+      "path": "ui/obs_button_plate.webp",
+      "width": 896,
+      "height": 192,
+      "mode": "RGBA",
+      "role": "Idle action button plate"
+    },
+    {
+      "id": "obs_button_plate_hover",
+      "group": "F",
+      "path": "ui/obs_button_plate_hover.webp",
+      "width": 896,
+      "height": 192,
+      "mode": "RGBA",
+      "role": "Illuminated action button hover plate"
+    },
+    {
+      "id": "obs_slot_medallion",
+      "group": "F",
+      "path": "ui/obs_slot_medallion.webp",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "role": "Moon, planet and zodiac icon socket"
+    },
+    {
+      "id": "obs_divider_ornament",
+      "group": "F",
+      "path": "ui/obs_divider_ornament.webp",
+      "width": 768,
+      "height": 96,
+      "mode": "RGBA",
+      "role": "Celestial divider ornament"
+    },
+    {
+      "id": "obs_corner_filigree",
+      "group": "F",
+      "path": "ui/obs_corner_filigree.webp",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "role": "Top-left bracket filigree"
+    },
+    {
+      "id": "obs_wax_seal_btn",
+      "group": "F",
+      "path": "ui/obs_wax_seal_btn.webp",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "role": "Circular wax-seal button"
+    },
+    {
+      "id": "obs_ritual_card_frame",
+      "group": "F",
+      "path": "ui/obs_ritual_card_frame.webp",
+      "width": 960,
+      "height": 520,
+      "mode": "RGBA",
+      "role": "Landscape Moon Ritual card backdrop"
+    },
+    {
+      "id": "obs_table_header_bar",
+      "group": "F",
+      "path": "ui/obs_table_header_bar.webp",
+      "width": 960,
+      "height": 128,
+      "mode": "RGBA",
+      "role": "Ephemeris and aspect table header"
+    },
+    {
+      "id": "obs_retrograde_badge",
+      "group": "F",
+      "path": "ui/obs_retrograde_badge.webp",
+      "width": 192,
+      "height": 192,
+      "mode": "RGBA",
+      "role": "Retrograde indicator medallion"
+    },
+    {
+      "id": "obs_chrome_btn",
+      "group": "F",
+      "path": "ui/obs_chrome_btn.webp",
+      "width": 512,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "Idle topbar utility plaque"
+    },
+    {
+      "id": "obs_chrome_btn_hover",
+      "group": "F",
+      "path": "ui/obs_chrome_btn_hover.webp",
+      "width": 512,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "topbar utility plaque (hover illumination)"
+    },
+    {
+      "id": "obs_scrubber_frame",
+      "group": "F",
+      "path": "ui/obs_scrubber_frame.webp",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "role": "Hollow time scrubber 9-slice border"
+    },
+    {
+      "id": "obs_scrubber_btn",
+      "group": "F",
+      "path": "ui/obs_scrubber_btn.webp",
+      "width": 320,
+      "height": 112,
+      "mode": "RGBA",
+      "role": "Idle time scrubber step keycap"
+    },
+    {
+      "id": "obs_scrubber_btn_active",
+      "group": "F",
+      "path": "ui/obs_scrubber_btn_active.webp",
+      "width": 320,
+      "height": 112,
+      "mode": "RGBA",
+      "role": "time scrubber step keycap (active illumination)"
+    },
+    {
+      "id": "obs_panel_tab",
+      "group": "F",
+      "path": "ui/obs_panel_tab.webp",
+      "width": 448,
+      "height": 128,
+      "mode": "RGBA",
+      "role": "Idle right panel navigation tab"
+    },
+    {
+      "id": "obs_panel_tab_active",
+      "group": "F",
+      "path": "ui/obs_panel_tab_active.webp",
+      "width": 448,
+      "height": 128,
+      "mode": "RGBA",
+      "role": "right panel navigation tab (active illumination)"
+    },
+    {
+      "id": "obs_secondary_btn",
+      "group": "F",
+      "path": "ui/obs_secondary_btn.webp",
+      "width": 512,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "Idle secondary action plate"
+    },
+    {
+      "id": "obs_secondary_btn_hover",
+      "group": "F",
+      "path": "ui/obs_secondary_btn_hover.webp",
+      "width": 512,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "secondary action plate (hover illumination)"
+    },
+    {
+      "id": "obs_callout_bar",
+      "group": "F",
+      "path": "ui/obs_callout_bar.webp",
+      "width": 960,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "Current chart focus indicator bar"
+    },
+    {
+      "id": "obs_seal_plaque_btn",
+      "group": "F",
+      "path": "ui/obs_seal_plaque_btn.webp",
+      "width": 448,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "Idle archive button with offset wax seal"
+    },
+    {
+      "id": "obs_seal_plaque_btn_hover",
+      "group": "F",
+      "path": "ui/obs_seal_plaque_btn_hover.webp",
+      "width": 448,
+      "height": 144,
+      "mode": "RGBA",
+      "role": "archive button with offset wax seal (hover illumination)"
+    },
+    {
+      "id": "obs_dialog_frame_9slice",
+      "group": "F",
+      "path": "ui/obs_dialog_frame_9slice.webp",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "role": "Hollow archive dialog 9-slice border"
+    },
+    {
+      "id": "obs_memory_capsule_frame",
+      "group": "F",
+      "path": "ui/obs_memory_capsule_frame.webp",
+      "width": 960,
+      "height": 160,
+      "mode": "RGBA",
+      "role": "Expandable Manor memory ledger capsule"
+    },
+    {
+      "id": "obs_candle_card_rose",
+      "group": "F",
+      "path": "ui/obs_candle_card_rose.webp",
+      "width": 640,
+      "height": 480,
+      "mode": "RGBA",
+      "role": "Classic Rose Dual-Candle reading card"
+    },
+    {
+      "id": "obs_candle_card_thorn",
+      "group": "F",
+      "path": "ui/obs_candle_card_thorn.webp",
+      "width": 640,
+      "height": 480,
+      "mode": "RGBA",
+      "role": "Midnight Thorn Dual-Candle reading card"
+    },
+    {
+      "id": "obs_chip_frame",
+      "group": "F",
+      "path": "ui/obs_chip_frame.webp",
+      "width": 512,
+      "height": 112,
+      "mode": "RGBA",
+      "role": "Follow-up suggestion chip and element pill frame"
+    },
+    {
+      "id": "obs_row_frame",
+      "group": "F",
+      "path": "ui/obs_row_frame.webp",
+      "width": 960,
+      "height": 192,
+      "mode": "RGBA",
+      "role": "Ephemeris planet and aspect ledger row"
+    },
+    {
+      "id": "obs_birth_drawer_frame",
+      "group": "F",
+      "path": "ui/obs_birth_drawer_frame.webp",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "role": "Hollow birth-data drawer 9-slice border"
+    }
+  ]
+}

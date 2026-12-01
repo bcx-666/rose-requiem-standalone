@@ -56,6 +56,9 @@
     const storyData = window.RoseStoryData;
     const storyServices = window.RoseStoryServices;
 
+    const obsEngine = window.RoseObservatoryEngine;
+    const obsRecords = obsEngine?.loadArchive?.() || [];
+
     const [posts, bookmarks, fortunes] = await Promise.all([
       roomData?.listChroniclePosts?.() || Promise.resolve([]),
       Promise.resolve(storyData?.listBookmarks?.() || []),
@@ -68,7 +71,7 @@
     titleBox.append(
       el('p', 'standalone-kicker', 'ROSE REQUIEM · CHRONICLE'),
       Object.assign(el('h1', 'standalone-title', '书卷档案'), { id: 'chronicle-heading' }),
-      el('p', 'standalone-subtitle', '整理私房故事书签、玫瑰签语与个人庄园手记；写入手记的片段可直接作为剧场灵感。')
+      el('p', 'standalone-subtitle', '整理私房故事书签、玫瑰签语、星象卷宗与个人庄园手记；写入手记的片段可直接作为剧场灵感。')
     );
 
     const tabs = el('div', 'standalone-tabs');
@@ -78,7 +81,8 @@
     const tabDefs = [
       ['notes', `书卷手记 (${posts.length})`],
       ['bookmarks', `夜话书签 (${bookmarks.length})`],
-      ['fortunes', `玫瑰签匣 (${fortunes.length})`]
+      ['fortunes', `玫瑰签匣 (${fortunes.length})`],
+      ['observatory', `星象卷宗 (${obsRecords.length})`]
     ];
     for (const [id, label] of tabDefs) {
       const btn = el('button', 'rose-tab', label);
@@ -249,6 +253,41 @@
             el('p', 'rose-card-body', cardData.text),
             el('blockquote', 'rose-card-quote', cardData.blessing)
           );
+          grid.append(card);
+        }
+        panel.append(grid);
+      }
+      shell.append(panel);
+    }
+
+    if (chronicleTab === 'observatory') {
+      const panel = el('section', 'rose-panel');
+      panel.append(
+        el('h2', 'rose-panel-title', '星象卷宗'),
+        el('p', 'rose-panel-desc', '在「黄铜星象台」封存的观测快照与题辞记录；点击「凝练压入档案」后生成的深度摘要会归入「书卷手记」。')
+      );
+      if (!obsRecords.length) {
+        panel.append(el('div', 'rose-empty', '卷宗尚空。前往 Observatory 收存一次天象或本命观测吧。'));
+      } else {
+        const grid = el('div', 'rose-grid');
+        for (const rec of obsRecords) {
+          const card = el('article', 'rose-card');
+          const cHead = el('div', 'rose-card-head');
+          const info = el('div');
+          info.append(
+            el('h3', 'rose-card-title', `${rec.moonPhase || '星象观测'} · ${rec.dateLabel || ''}`),
+            el('p', 'rose-card-meta', [rec.bigThree, rec.location?.label].filter(Boolean).join(' · '))
+          );
+          const delBtn = Object.assign(el('button', 'rose-btn danger', '移除'), { type: 'button' });
+          delBtn.onclick = () => {
+            obsEngine?.deleteReading?.(rec.id);
+            showToast?.('已移除该星象记录');
+            renderChronicle(container, { showToast });
+          };
+          cHead.append(info, delBtn);
+          card.append(cHead);
+          if (rec.epigram) card.append(el('blockquote', 'rose-card-quote', `「${rec.epigram}」`));
+          if (rec.readingExcerpt) card.append(el('div', 'rose-card-body', rec.readingExcerpt));
           grid.append(card);
         }
         panel.append(grid);
@@ -580,7 +619,7 @@
     const backupPanel = el('section', 'rose-panel');
     backupPanel.append(
       el('h2', 'rose-panel-title', '整站存档导出与恢复'),
-      el('p', 'rose-panel-desc', '可将书卷手记、夜话书签、玫瑰签匣、衣橱与梳妆台进度打包为独立 JSON 文件备份，或从本地 JSON 恢复。')
+      el('p', 'rose-panel-desc', '可将书卷手记、夜话书签、玫瑰签匣、塔罗与黄铜星象台档案进度打包为独立 JSON 文件备份，或从本地 JSON 恢复。')
     );
     const includeKeyLabel = el('label', 'rose-checkbox');
     const includeKeyCheck = Object.assign(el('input'), { type: 'checkbox', checked: false });

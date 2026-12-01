@@ -52,3 +52,12 @@ Per Apache License 2.0 Section 6 and Creative Commons Section 2(b)(3), none of t
 Rose Requiem executes purely on the client side and does not include a hosted backend. When users configure third-party AI model endpoints and API keys (such as OpenAI, Anthropic, or Google AI Studio / Gemini) inside `Settings`:
 - All API credentials, notes, story bookmarks, and room progress remain solely in the user's local browser (`IndexedDB: RoseRequiemDB` and `localStorage`).
 - Users are solely responsible for their API usage, provider terms compliance, billing, credential security, and local JSON backups.
+
+---
+
+## 6. Astronomy Engine (`astronomy-engine` v2.1.19)
+
+The Brass Observatory module (`study/observatory/`) bundles `astronomy-engine` (`study/observatory/vendor/astronomy.browser.min.js`) for client-side astronomical calculations of planetary ecliptic longitudes, lunar phases, and sidereal time:
+
+- **Author:** Don Cross (`https://github.com/cosinekitty/astronomy`)
+- **License:** MIT License (`study/observatory/vendor/LICENSE-astronomy-engine.txt`)

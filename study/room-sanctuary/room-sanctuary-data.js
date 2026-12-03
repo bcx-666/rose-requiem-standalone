@@ -673,12 +673,18 @@
         credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
       });
       if (!response.ok) {
-        const err = new Error('来信服务暂未应答');
+        let detail = '';
+        try {
+          const errBody = await response.json();
+          detail = errBody?.error?.message || errBody?.message || '';
+        } catch {}
+        const err = new Error(detail ? String(detail).slice(0, 220) : '来信服务暂未应答');
         err.status = response.status;
         throw err;
       }
       refresh();
       let reply = '';
+      let rawJson = null;
       const eventStream = response.headers?.get('content-type')?.toLowerCase().includes('text/event-stream');
       if (stream && eventStream) {
         await readEventStream(response, config.format, refresh, chunk => {
@@ -701,10 +707,15 @@
             json = JSON.parse(document + decoder.decode());
           } finally { reader.releaseLock(); }
         } else json = await response.json();
+        rawJson = json;
         reply = replyText(json, config.format);
         if (stream && typeof reply === 'string' && reply.trim()) onDelta(reply);
       }
-      if (typeof reply !== 'string' || !reply.trim()) throw new Error('来信服务没有返回文字');
+      if (typeof reply !== 'string' || !reply.trim()) {
+        const reason = rawJson?.candidates?.[0]?.finishReason || rawJson?.promptFeedback?.blockReason;
+        if (reason === 'MAX_TOKENS') throw new Error('模型输出配额被内部思考耗尽（MAX_TOKENS），请调大输出上限或切换轻量模型');
+        throw new Error('来信服务没有返回文字');
+      }
       return reply.trim();
     } finally {
       clearTimeout(timeout);

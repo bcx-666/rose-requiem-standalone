@@ -29,18 +29,48 @@
   color: #f6e2be; text-shadow: 0 1px 3px #14080e;
   font: 400 clamp(12px, 1.05cqw, 18px)/1.4 var(--room-type); letter-spacing: .06em;
 }
-.story-chapter span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.story-chapter span { min-width: 0; flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .story-chapter button {
   white-space: nowrap;
+  flex: none;
   border: 0;
   border-left: 1px solid rgb(206 164 106 / .42);
   padding: 5px 10px;
   background: transparent;
   color: var(--room-gold);
   font: inherit;
-  transition: color .2s ease, text-shadow .2s ease;
+  cursor: pointer;
+  transition: color .2s ease, text-shadow .2s ease, opacity .2s ease;
 }
-.story-chapter button:hover { color: #fff3dc; text-shadow: 0 0 10px rgb(232 184 114 / .55); }
+.story-chapter button:hover:not(:disabled) { color: #fff3dc; text-shadow: 0 0 10px rgb(232 184 114 / .55); }
+.story-chapter button:disabled { opacity: .45; cursor: default; }
+.story-voice-btn[aria-pressed="true"],
+.story-voice-btn.is-speaking,
+.story-voice-btn.is-listening {
+  color: #fff2d9;
+  text-shadow: 0 0 10px rgb(232 184 114 / .62);
+}
+.story-voice-btn.is-speaking::before,
+.story-voice-btn.is-listening::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: #f0b86e;
+  box-shadow: 0 0 8px #f0b86e;
+  animation: storyVoicePulse 1.2s ease-in-out infinite;
+}
+.story-voice-btn.is-listening::before {
+  background: #e96b86;
+  box-shadow: 0 0 8px #e96b86;
+}
+@keyframes storyVoicePulse {
+  0%, 100% { opacity: .45; transform: scale(.86); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
 .story-responses {
   top: 15%; bottom: 49%; left: 28%; width: 44%; overflow: auto;
   scrollbar-width: thin; scrollbar-color: #9e7552 transparent; overscroll-behavior: contain;
@@ -94,6 +124,22 @@
   color: #fff2d9;
 }
 #story-free button { flex: none; }
+#story-free .story-free-mic {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #8a6445;
+  border-radius: 2px;
+  border-image: none;
+  background: rgba(34, 16, 26, .82);
+  color: var(--room-gold);
+  font-size: .92em;
+}
+#story-free .story-free-mic:is(:hover, :focus-visible),
+#story-free .story-free-mic.is-listening {
+  border-color: #e3c08a;
+  background: rgba(138, 34, 62, .46);
+  color: #fff4df;
+}
 #story-notice { margin: 0; font-size: .9em; line-height: 1.6; text-align: center; }
 #room-sheet[data-story-sheet]:not([data-scene]) { width: min(560px, calc(100vw - 24px)); }
 .story-list-entry, .story-resume {
@@ -220,10 +266,12 @@
 .story-transcript p, .story-list-entry, .story-caption { overflow-wrap: anywhere; }
 .compact .story-responses { top: 24%; bottom: 3%; left: 3%; width: 59%; }
 .low-room .story-responses { top: 17%; bottom: max(49%, var(--story-dialogue-clearance, 0px)); left: 19%; width: 62%; }
-:is(.compact, .low-room) .story-chapter { gap: 3px; padding: 3px 29px; }
+:is(.compact, .low-room) .story-chapter { gap: 3px; padding: 3px 29px; max-width: 90%; }
+:is(.compact, .low-room) .story-chapter button { padding: 3px 7px; }
 :is(.compact, .low-room) #story-choices button { min-height: 32px; padding: 6px max(31px, 12%); }
 @media (prefers-reduced-motion: reduce) {
   .room-face, #story-light, #story-light i { transition: none; }
+  .story-voice-btn.is-speaking::before, .story-voice-btn.is-listening::before { animation: none; }
 }
 
 /* Positions follow the planks and page gutters in the 1536 × 1024 paintings. */

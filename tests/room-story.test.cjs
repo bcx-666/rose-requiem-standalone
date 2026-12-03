@@ -392,3 +392,99 @@ test('whole-story graph supports 3 choices per act, arbitrary endings, cycle rep
   assert.equal(story.saveSession(early, ui.local), true);
   assert.ok(story.collectBookmark(early, ui.local));
 });
+
+test('storybook automatically narrates acts, stops on transition/exit, toggles auto-read, and handles voice branch selection', async () => {
+  const voiceMod = require('../study/manor-voice.js');
+  class Element {
+    constructor() { this.children = []; this.hidden = false; this.value = ''; this.attrs = {}; this.classes = new Set(); }
+    replaceChildren() { this.children.length = 0; }
+    append(child) { this.children.push(child); }
+    get firstElementChild() { return this.children[0]; }
+    focus() { this.focused = true; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    get classList() {
+      return { toggle: (name, on) => (on ? this.classes.add(name) : this.classes.delete(name)) };
+    }
+  }
+  const ids = [
+    'story-theater', 'story-choices', 'story-free', 'story-notice', 'story-chapter-title', 'story-exit',
+    'story-voice-toggle', 'story-voice-replay', 'story-voice-mic', 'story-free-mic'
+  ];
+  const nodes = Object.fromEntries(ids.map(id => [id, new Element()]));
+  const form = new Element(), input = new Element();
+  nodes['story-free'].querySelector = () => form;
+  form.querySelector = () => input;
+  const local = store();
+  let autoSpeak = true;
+  const spoken = [];
+  let stopCount = 0;
+  const windowObj = {
+    RoseStoryData: {
+      ...story,
+      saveSession: s => story.saveSession(s, local),
+      clearSession: id => story.clearSession(id, local),
+      collectBookmark: s => story.collectBookmark(s, local)
+    },
+    RoseStoryServices: {},
+    RoseStoryStage: { textPages: text => [text] },
+    RoseStoryLibrary: {
+      create: ({ play }) => ({
+        setup: () => play(story.startAI('炉边夜话')),
+        shelf: () => play(story.startOffline('letter')),
+        reward: () => {}
+      })
+    },
+    RoseManorVoice: {
+      getConfig: () => ({ storyAutoSpeak: autoSpeak }),
+      saveConfig: patch => { if (typeof patch?.storyAutoSpeak === 'boolean') autoSpeak = patch.storyAutoSpeak; },
+      subscribe: () => () => {},
+      matchStoryVoiceChoice: voiceMod.matchStoryVoiceChoice,
+      stopSpeaking: () => { stopCount++; }
+    }
+  };
+  const doc = { getElementById: id => nodes[id], createElement: () => new Element() };
+  const source = fs.readFileSync(path.join(__dirname, '../study/room-sanctuary/story.js'), 'utf8');
+  vm.runInNewContext(source, { window: windowObj, document: doc, AbortController });
+  const ctrl = windowObj.RoseStory.create({
+    closeSheet() {},
+    narrate(pages, ready) { ready(); },
+    lighting() {},
+    leave() {},
+    speakStory(text, opts) {
+      spoken.push({ text, mood: opts.mood });
+      opts.onEngine?.('gemini-tts', 'Gemini 3.8 TTS · Aoede');
+      opts.onSpeakingChange?.(true);
+      opts.onSpeakingChange?.(false);
+      return Promise.resolve(true);
+    },
+    stopStoryVoice() { stopCount++; }
+  });
+
+  ctrl.shelf();
+  await settle();
+  assert.equal(spoken.length, 1);
+  assert.equal(nodes['story-voice-toggle'].textContent, '语音：开');
+
+  // Voice transcript picks the second choice directly
+  const firstActChoices = story.loadSession(local).acts.at(-1).choices;
+  assert.equal(ctrl.handleVoiceTranscript('选第二个'), true);
+  await settle();
+  assert.equal(story.loadSession(local).acts.length, 2);
+  assert.equal(story.loadSession(local).acts.at(-1).response, firstActChoices[1]);
+  assert.equal(spoken.length, 2);
+
+  // Turning auto-read off stops auto-narrating on next choice, while replay button still reads on demand
+  nodes['story-voice-toggle'].onclick();
+  assert.equal(autoSpeak, false);
+  assert.equal(nodes['story-voice-toggle'].textContent, '语音：关');
+  nodes['story-choices'].children[0].onclick();
+  await settle();
+  assert.equal(spoken.length, 2);
+  nodes['story-voice-replay'].onclick();
+  await settle();
+  assert.equal(spoken.length, 3);
+
+  const stopsBeforeExit = stopCount;
+  ctrl.exit();
+  assert.ok(stopCount > stopsBeforeExit);
+});

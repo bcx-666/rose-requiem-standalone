@@ -82,7 +82,7 @@ function createMockIDBFactory(initial = {}) {
 test('standalone study shell exposes six gothic tabs and removes removed modules and iframe scaffolding', () => {
   const html = read('study/index.html');
   const navigation = html.match(/<nav\b[^>]*id="global-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const pages = [['welcome', 'Study'], ['room', 'Sanctuary'], ['tarot', 'Tarot'],
+  const pages = [['welcome', 'Study'], ['theatre', 'Theatre'], ['room', 'Sanctuary'], ['tarot', 'Tarot'],
     ['observatory', 'Observatory'], ['chronicle', 'Chronicle'], ['settings', 'Settings']];
   const links = [...navigation.matchAll(/<a href="([^"]+)" data-page="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
   assert.deepEqual(links.map(([, href, view, label]) => [href, view, label]),

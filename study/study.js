@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const labels = {
     welcome: 'The Study',
+    theatre: 'Theatre',
     room: 'Sanctuary',
     tarot: 'Tarot',
     observatory: 'Observatory',
@@ -12,6 +13,9 @@
   };
   const aliases = {
     study: 'welcome',
+    consultation: 'theatre',
+    salon: 'theatre',
+    live2d: 'theatre',
     sanctuary: 'room',
     oracle: 'tarot',
     divination: 'tarot',
@@ -44,6 +48,7 @@
 
   function applyMotion() {
     ambient.setReducedMotion(reduced.matches);
+    window.RoseStudyTheatre?.setReducedMotion?.(reduced.matches);
   }
 
   function focusPage() {
@@ -85,6 +90,7 @@
     document.title = labels[page] + ' · Rose Requiem';
 
     window.PaperRoomSanctuary?.setActive?.(page === 'room' && !document.hidden);
+    window.RoseStudyTheatre?.setActive?.(page === 'theatre' && !document.hidden);
     window.PaperDeskMotion?.setActive?.(page === 'welcome');
 
     document.querySelectorAll('#global-nav [data-page]').forEach(link => {
@@ -179,6 +185,7 @@
 
   document.addEventListener('visibilitychange', () => {
     window.PaperRoomSanctuary?.setActive?.(page === 'room' && !document.hidden);
+    window.RoseStudyTheatre?.setActive?.(page === 'theatre' && !document.hidden);
     attendStandaloneViews();
     ambient.suspend();
     window.PaperDeskMotion?.suspend();

@@ -358,6 +358,10 @@
   margin: 0;
   padding: 6px;
   list-style: none;
+  max-height: 276px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(200 160 104 / .42) transparent;
   border: 1px solid rgba(212, 175, 122, .56);
   border-radius: 6px;
   background:
@@ -366,6 +370,33 @@
   box-shadow: 0 20px 48px rgba(3, 1, 8, .94), inset 0 0 0 1px rgba(212, 175, 122, .14);
   display: grid;
   gap: 3px;
+}
+
+.rose-model-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.rose-model-picker-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.rose-model-picker-row .rose-dropdown {
+  flex: 1;
+  min-width: 0;
+}
+
+.rose-model-fetch-btn {
+  flex: none;
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.rose-model-custom-input[hidden] {
+  display: none !important;
 }
 
 .rose-dropdown-menu[hidden] {

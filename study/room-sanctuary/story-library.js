@@ -94,7 +94,7 @@
       return (b.updated || 0) - (a.updated || 0);
     });
   }
-  function create({show, play, pageTurn = () => {}}) {
+  function create({show, play, pageTurn = () => {}, speakPage = null, stopSpeak = null}) {
     function start(make) {
       const saved = books.loadSession();
       if (!saved) { play(make()); return; }
@@ -328,18 +328,65 @@
     }
     function replay(bookmark) {
       pageTurn();
-      const {body} = show(bookmark.title, 'storybook');
+      const {body, signal} = show(bookmark.title, 'storybook');
       const {left, right, paper} = spread(body);
       const leaves = replayLeaves(bookmark);
       const total = Math.ceil(leaves.length / 2);
       let current = 0;
+      let reading = false;
+      const stopReading = () => {
+        reading = false;
+        if (typeof stopSpeak === 'function') stopSpeak();
+        else window.RoseManorVoice?.stopSpeaking?.();
+        readBtn.textContent = '朗读本页';
+        readBtn.setAttribute('aria-pressed', 'false');
+      };
+      signal?.addEventListener?.('abort', stopReading, { once: true });
       const nav = el('nav', '', 'story-page-turns');
       nav.setAttribute('aria-label', '翻阅书页');
       const number = el('span');
       number.setAttribute('aria-live', 'polite');
       const previous = button('上一页', () => turn(-1));
       const next = button('下一页', () => turn(1));
-      nav.append(previous, number, next);
+      const readBtn = button('朗读本页', () => {
+        if (reading) { stopReading(); return; }
+        const textBlocks = [];
+        for (const side of [0, 1]) {
+          const leafPage = leaves[current * 2 + side];
+          if (!leafPage) continue;
+          if (leafPage.cover) {
+            textBlocks.push([bookmark.title, bookmark.endingTitle, bookmark.quote].filter(Boolean).join('。'));
+          } else if (Array.isArray(leafPage.parts)) {
+            textBlocks.push(leafPage.parts.map(([, content]) => content).join(''));
+          }
+        }
+        const text = textBlocks.join(' ').trim();
+        if (!text) return;
+        const speaker = typeof speakPage === 'function'
+          ? speakPage
+          : (t, opts) => window.RoseManorVoice?.speakText?.(t, { ...opts, scope: 'sanctuary', allowBrowserFallback: true });
+        if (typeof speaker !== 'function') return;
+        reading = true;
+        readBtn.textContent = '停止朗读';
+        readBtn.setAttribute('aria-pressed', 'true');
+        Promise.resolve(speaker(text, {
+          mood: bookmark.mood || 'neutral',
+          signal,
+          onSpeakingChange(on) {
+            if (!on && reading) {
+              reading = false;
+              readBtn.textContent = '朗读本页';
+              readBtn.setAttribute('aria-pressed', 'false');
+            }
+          }
+        })).finally(() => {
+          reading = false;
+          readBtn.textContent = '朗读本页';
+          readBtn.setAttribute('aria-pressed', 'false');
+        });
+      });
+      readBtn.setAttribute('aria-pressed', 'false');
+      nav.append(previous, number, readBtn, next);
       paper.append(nav);
       function draw() {
         for (const [side, leaf] of [left, right].entries()) {
@@ -362,6 +409,7 @@
       function turn(direction) {
         const destination = current + direction;
         if (destination < 0 || destination >= total) return;
+        stopReading();
         current = destination;
         pageTurn();
         draw();

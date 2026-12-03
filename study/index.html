@@ -43,16 +43,18 @@
   <script src="room-sanctuary/fortune.js" defer></script>
   <script src="room-sanctuary/story-library.js" defer></script>
   <script src="room-sanctuary/story.js" defer></script>
-  <script src="room-sanctuary/room-sanctuary.js" defer></script>
-  <script src="standalone-views.js?v=rose-requiem-v2" defer></script>
-  <link rel="stylesheet" href="tarot/tarot.css?v=rose-requiem-v2">
   <script src="manor-atmosphere.js?v=rose-requiem-v2" defer></script>
   <script src="manor-ai.js?v=rose-requiem-v2" defer></script>
+  <script src="manor-voice.js?v=voice-v2" defer></script>
+  <script src="room-sanctuary/room-sanctuary.js" defer></script>
+  <script src="standalone-views.js?v=voice-v2" defer></script>
+  <link rel="stylesheet" href="tarot/tarot.css?v=rose-requiem-v2">
   <script src="tarot/tarot-data.js" defer></script>
   <script src="tarot/tarot-engine.js" defer></script>
   <script src="tarot/tarot-poster.js" defer></script>
   <script src="tarot/tarot-view.js" defer></script>
   <link rel="stylesheet" href="observatory/observatory.css?v=rose-requiem-v8">
+  <link rel="stylesheet" href="theatre/theatre.css?v=theatre-v8">
   <script src="observatory/vendor/astronomy.browser.min.js" defer></script>
   <script src="observatory/observatory-data.js" defer></script>
   <script src="observatory/observatory-engine.js" defer></script>
@@ -60,7 +62,8 @@
   <script src="observatory/observatory-sky-orrery.js" defer></script>
   <script src="observatory/observatory-poster.js" defer></script>
   <script src="observatory/observatory-view.js" defer></script>
-  <script src="study.js?v=rose-requiem-v2" defer></script>
+  <script type="module" src="theatre/bootstrap.js?v=theatre-v8"></script>
+  <script src="study.js?v=theatre-v2" defer></script>
 </head>
 <body data-view="welcome">
   <a href="#workspace" class="skip-link">跳到页面内容</a><div class="ambient-light" aria-hidden="true"></div>
@@ -77,6 +80,7 @@
       </a>
       <nav class="rain-home-nav" id="global-nav" aria-label="书房主导航">
         <a href="./" data-page="welcome" aria-current="page">Study</a>
+        <a href="?view=theatre" data-page="theatre">Theatre</a>
         <a href="?view=room" data-page="room">Sanctuary</a>
         <a href="?view=tarot" data-page="tarot">Tarot</a>
         <a href="?view=observatory" data-page="observatory">Observatory</a>
@@ -100,6 +104,7 @@
             <a class="rain-home-return" href="../" aria-label="返回钟表封面">Return to the cover</a>
           </div>
         </section>
+        <section id="theatre-page" class="theatre-page" hidden aria-labelledby="theatre-heading"></section>
         <section id="room-page" class="room-page" hidden aria-labelledby="room-heading">
           <h1 id="room-heading" class="room-sr">玫瑰庄园私房</h1>
           <p id="room-directions" class="room-sr">点地板或用方向键、WASD 行走。点家具、按 E 或回车互动。空格继续对话，Esc 关闭。</p>
@@ -118,13 +123,13 @@
               <img id="room-mood-portrait" class="room-face" width="1280" height="1600" alt="">
             </div>
             <section id="story-theater" aria-label="炉边夜话剧场" hidden>
-              <header class="story-chapter"><i class="rose-nameplate-art" aria-hidden="true"></i><span id="story-chapter-title"></span><button id="story-exit" type="button">合上书卷</button></header>
+              <header class="story-chapter"><i class="rose-nameplate-art" aria-hidden="true"></i><span id="story-chapter-title"></span><button id="story-voice-toggle" class="story-voice-btn" type="button" aria-pressed="true" title="开启或关闭故事书自动语音朗读">语音：开</button><button id="story-voice-replay" class="story-voice-btn" type="button" title="朗读或停止当前这一幕">朗读</button><button id="story-voice-mic" class="story-voice-btn" type="button" aria-pressed="false" title="用语音选择分支或口述自定义回应">语音回应</button><button id="story-exit" type="button">合上书卷</button></header>
               <div class="story-responses">
                 <p id="story-notice" role="status" hidden></p>
                 <div id="story-choices" role="group" aria-label="这一幕的回应"></div>
                 <details id="story-free" hidden>
                   <summary>自己写下回应</summary>
-                  <form><input aria-label="写给玫瑰之女的回应" maxlength="480" required autocomplete="off"><button type="submit">续写</button></form>
+                  <form><input aria-label="写给玫瑰之女的回应" maxlength="480" required autocomplete="off"><button type="button" id="story-free-mic" class="story-free-mic" aria-label="语音口述回应" title="语音口述回应" aria-pressed="false">语音</button><button type="submit">续写</button></form>
                 </details>
               </div>
             </section>
@@ -133,6 +138,7 @@
               <button type="button" id="room-hints" aria-label="家具提示" title="家具提示" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
               <button type="button" id="room-ambient" aria-label="雨声" title="雨声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4.5 4.5 0 1 1 .7-8.9A6 6 0 0 1 19 8.5a3.3 3.3 0 0 1-.5 6.5M8 17l-1.5 3M13 17l-1.5 3M18 17l-1.5 3"/></svg></button>
               <button type="button" id="room-fortunes" aria-label="玫瑰签匣" title="玫瑰签匣"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v10H3zM3 10l3-6h12l3 6M10 10v3h4v-3"/></svg></button>
+              <button type="button" id="room-voice" aria-label="实时语音对话" title="实时语音对话 · Voice" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button>
               <button type="button" id="room-wake" hidden>醒来</button>
             </div>
           </div>
@@ -145,6 +151,58 @@
             </div>
             <div class="room-volume"><label for="room-volume">音量</label><input id="room-volume" type="range" min="0" max="100" value="45"><button type="button" id="room-mute" aria-pressed="false">静音</button></div>
           </section>
+          <aside id="room-voice-panel" class="room-voice-panel" aria-label="私房实时语音沙龙" hidden>
+            <header class="room-voice-head">
+              <div class="room-voice-title-wrap">
+                <span class="room-voice-dot" id="room-voice-dot" data-state="idle" aria-hidden="true"></span>
+                <div class="room-voice-heading">
+                  <h2>私房实时语音</h2>
+                  <p id="room-voice-status">未连线 · 待唤醒</p>
+                </div>
+              </div>
+              <div class="room-voice-head-actions">
+                <span class="room-voice-mem-pill" id="room-voice-mem-pill" title="已保存的长对话记忆条数">记忆 0</span>
+                <a class="room-voice-link" href="?view=settings" data-page="settings">配置</a>
+                <button type="button" class="room-voice-close" id="room-voice-close" aria-label="收起私房语音">×</button>
+              </div>
+            </header>
+            <div class="room-voice-controls">
+              <button type="button" class="room-voice-chip room-voice-primary" id="room-voice-connect" aria-pressed="false">开启语音</button>
+              <button type="button" class="room-voice-chip room-voice-mic" id="room-voice-mic" aria-pressed="false" disabled>麦克风</button>
+              <button type="button" class="room-voice-chip room-voice-stop" id="room-voice-stop" hidden>打断</button>
+              <div class="room-voice-meter" id="room-voice-meter" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <details class="room-voice-mem-box" id="room-voice-mem-box">
+              <summary>
+                <span>长对话记忆与私房联动</span>
+                <em id="room-voice-mem-badge">跨刷新自动续接</em>
+              </summary>
+              <div class="room-voice-mem-body">
+                <div class="room-voice-mem-toggles">
+                  <button type="button" class="room-voice-chip is-active" id="room-voice-toggle-mem" aria-pressed="true">长记忆：开</button>
+                  <button type="button" class="room-voice-chip is-active" id="room-voice-toggle-act" aria-pressed="true">动作联动：开</button>
+                </div>
+                <div class="room-voice-facts" id="room-voice-facts"></div>
+                <p class="room-voice-summary" id="room-voice-summary">尚无较早对话摘要。交谈超过 24 句后会自动凝练前情提要。</p>
+                <div class="room-voice-mem-ops">
+                  <button type="button" class="room-voice-chip" id="room-voice-archive">收入书卷手记</button>
+                  <button type="button" class="room-voice-chip room-voice-danger" id="room-voice-clear">清空本室记忆</button>
+                </div>
+              </div>
+            </details>
+            <div class="room-voice-feed" id="room-voice-feed" role="log" aria-live="polite" aria-label="私房语音对话记录"></div>
+            <div class="room-voice-quick" aria-label="快捷私房指令">
+              <button type="button" class="room-voice-quick-chip" data-room-voice-prompt="窗外换成月夜初雪吧">月夜初雪</button>
+              <button type="button" class="room-voice-quick-chip" data-room-voice-prompt="帮我放一首留声机音乐">留声机</button>
+              <button type="button" class="room-voice-quick-chip" data-room-voice-prompt="帮我抽一支今日玫瑰签">玫瑰签</button>
+              <button type="button" class="room-voice-quick-chip" data-room-voice-prompt="再给壁炉添一块木柴吧">壁炉添柴</button>
+              <button type="button" class="room-voice-quick-chip" data-room-voice-prompt="今天有点累了，晚安助眠 15 分钟">晚安助眠</button>
+            </div>
+            <form class="room-voice-composer" id="room-voice-form">
+              <input type="text" id="room-voice-input" class="room-voice-input" placeholder="对她说些什么，或指令“下雪 / 放音乐 / 晚安”…" maxlength="400" autocomplete="off">
+              <button type="submit" class="room-voice-chip room-voice-send" id="room-voice-send">发送</button>
+            </form>
+          </aside>
           <dialog id="room-sheet" aria-labelledby="room-sheet-title">
             <span class="room-frame" aria-hidden="true"></span>
             <header>

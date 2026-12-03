@@ -1,0 +1,106 @@
+{
+  "canvas_size": [
+    1920,
+    1080
+  ],
+  "lamp_off_1080p": {
+    "encoding": "RGB8 sRGB",
+    "source": "Aligned lamp-off edit, applied as a multiscale colour field to the locked master geometry",
+    "texture": "lighting/lamp_off_1080p.png"
+  },
+  "lamp_delta_rgb": {
+    "encoding": "RGB16 unsigned integers",
+    "decode": "D = (q - 32768) / 32767",
+    "meaning": "D = lamp_on_linear - lamp_off_linear",
+    "evaluate": "lit = clamp(on_linear - (1 - intensity) * D, 0, 1)",
+    "texture": "lighting/lamp_delta_rgb.png"
+  },
+  "lamp_ratio_map": {
+    "encoding": "RGB16 unsigned integers",
+    "decode": "R = q * 4 / 65535",
+    "meaning": "R = lamp_off_linear / lamp_on_linear; 0/0 encodes 1",
+    "evaluate": "lit = clamp(on_linear * mix(R, 1, intensity), 0, 1)",
+    "texture": "lighting/lamp_ratio_map.png"
+  },
+  "heroine_normal_map": {
+    "encoding": "RGBA8 linear data",
+    "decode": "normal_tangent = normalize(rgb * 2 - 1), positive Y is up; alpha is heroine coverage",
+    "source": "Analytic relief inferred from the frame",
+    "texture": "lighting/heroine_normal_map.png"
+  },
+  "heroine_spec_map": {
+    "encoding": "L8 linear data",
+    "meaning": "Relative specular strength inferred from material and lighting zones",
+    "texture": "lighting/heroine_spec_map.png"
+  },
+  "fringe_shadow_map": {
+    "encoding": "L8 linear data",
+    "meaning": "Projected neutral fringe shadow opacity toward frame lower-left",
+    "texture": "lighting/fringe_shadow_map.png"
+  },
+  "sampling": "Off preview is sRGB. Decode numeric PNGs at their original channel depth, upload as linear data, and use linear lamp_on RGB in the formula. Use full-precision float textures (for example RGB32F or Godot FORMAT_RGBF) when a loader would quantize the RGB16 maps. Do not apply colour-space decoding to shader data textures.",
+  "qa": {
+    "lamp_intensities": [
+      1.0,
+      0.5,
+      0.0
+    ],
+    "delta_display_max_rgb_error": [
+      0,
+      1,
+      0
+    ],
+    "ratio_display_max_rgb_error": [
+      0,
+      1,
+      0
+    ],
+    "lamp_on_off_mae_rgb8": 7.300669528034979,
+    "regional_luminance": {
+      "shade_glass": {
+        "box_xyxy": [
+          1620,
+          453,
+          1820,
+          555
+        ],
+        "linear_luma_on": 0.4141772985458374,
+        "linear_luma_off": 0.13445252180099487,
+        "relative_off": 0.32462552214487167
+      },
+      "wood_reflection": {
+        "box_xyxy": [
+          1725,
+          820,
+          1790,
+          1030
+        ],
+        "linear_luma_on": 0.2493022382259369,
+        "linear_luma_off": 0.020556993782520294,
+        "relative_off": 0.08245811962542415
+      },
+      "heroine_face": {
+        "box_xyxy": [
+          968,
+          308,
+          1090,
+          412
+        ],
+        "linear_luma_on": 0.4948575496673584,
+        "linear_luma_off": 0.46077960729599,
+        "relative_off": 0.9311358543599557
+      },
+      "left_window": {
+        "box_xyxy": [
+          90,
+          65,
+          230,
+          320
+        ],
+        "linear_luma_on": 0.17260771989822388,
+        "linear_luma_off": 0.17260771989822388,
+        "relative_off": 1.0
+      }
+    }
+  }
+}

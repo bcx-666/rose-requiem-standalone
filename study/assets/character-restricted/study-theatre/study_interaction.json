@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "scene_id": "surface_study_consultation",
+  "title_cn": "表世界书房 · 停笔问诊",
+  "title_en": "Surface Study · Consultation",
+  "subtitle_cn": "玫瑰花海的葬礼 · Rose2D 原画级实时工坊",
+  "canvas_size": [1920, 1080],
+  "palette": {
+    "bg_obsidian": "#0e0a0e",
+    "panel_surface": "#171117",
+    "panel_border": "#6b4c38",
+    "brass_gold": "#d8b47c",
+    "brass_dim": "#9c7e54",
+    "crimson_rose": "#a82d44",
+    "crimson_glow": "#d44b64",
+    "text_ivory": "#f1e6d8",
+    "text_muted": "#b9a697",
+    "window_cool": "#8a99c4"
+  },
+  "camera_framings": {
+    "full": {
+      "label_cn": "书房全景",
+      "label_en": "Full Study",
+      "zoom": 1.0,
+      "focus_xy": [960, 540]
+    },
+    "consultation": {
+      "label_cn": "问诊对坐",
+      "label_en": "Consultation",
+      "zoom": 1.24,
+      "focus_xy": [980, 480]
+    },
+    "closeup": {
+      "label_cn": "凑近凝视",
+      "label_en": "Close-up",
+      "zoom": 1.72,
+      "focus_xy": [1015, 345]
+    }
+  },
+  "moods_ui": [
+    {
+      "id": "neutral",
+      "hotkey": "1",
+      "label_cn": "静听常态",
+      "label_en": "Listening"
+    },
+    {
+      "id": "polite_smile",
+      "hotkey": "2",
+      "label_cn": "礼貌微笑",
+      "label_en": "Polite Smile"
+    },
+    {
+      "id": "questioning",
+      "hotkey": "3",
+      "label_cn": "疑窦审视",
+      "label_en": "Questioning"
+    },
+    {
+      "id": "recording",
+      "hotkey": "4",
+      "label_cn": "低头记录",
+      "label_en": "Recording"
+    },
+    {
+      "id": "startled",
+      "hotkey": "5",
+      "label_cn": "瞬时惊悸",
+      "label_en": "Startled"
+    },
+    {
+      "id": "closed_rest",
+      "hotkey": "6",
+      "label_cn": "闭目静思",
+      "label_en": "Closed Rest"
+    }
+  ],
+  "lamp_presets": [
+    {
+      "id": "on",
+      "label_cn": "暖灯全开",
+      "label_en": "Warm Lamp",
+      "intensity": 1.0,
+      "line": "暖黄灯光能让人放松一点。慢慢说，今夜不必着急。"
+    },
+    {
+      "id": "half",
+      "label_cn": "半明昏黄",
+      "label_en": "Dim Lamp",
+      "intensity": 0.5,
+      "line": "光线太亮会刺眼吗？我把台灯调暗一些。"
+    },
+    {
+      "id": "off",
+      "label_cn": "熄灯冷窗",
+      "label_en": "Window Only",
+      "intensity": 0.0,
+      "line": "熄了灯，就只剩彩窗外透进来的冷光了……这样你反而更习惯吗？"
+    }
+  ],
+  "hotkeys": {
+    "1-6": "切换六种情绪预设",
+    "L": "切换台灯（全开 / 半明 / 熄灯）",
+    "T": "切换执笔书写 / 停笔凝视",
+    "G": "唤起微风（吹动发丝与玫瑰花瓣）",
+    "F8": "窗外冷雷闪光",
+    "Space": "推进问诊独白",
+    "H": "隐藏 / 显示界面（沉浸欣赏）",
+    "R": "归零复位（原画基准帧）"
+  },
+  "monologue_lines": [
+    {
+      "mood": "neutral",
+      "writing": false,
+      "gaze_xy": [0.0, 0.0],
+      "text": "请坐吧。外面的雨一时半会儿停不了，我们先从你记得最清楚的那一晚说起。"
+    },
+    {
+      "mood": "recording",
+      "writing": true,
+      "gaze_xy": [-0.42, 0.65],
+      "text": "不用顾忌措辞，我会把你说的每一处细节都记在病历左页上。"
+    },
+    {
+      "mood": "questioning",
+      "writing": false,
+      "gaze_xy": [0.48, 0.58],
+      "text": "刚才你也瞥了一眼桌角的怀表吧？……奇怪，它怎么一直停在八点四十五。"
+    },
+    {
+      "mood": "polite_smile",
+      "writing": false,
+      "gaze_xy": [0.08, -0.05],
+      "text": "别紧张。庄园里的红玫瑰开得正盛，只要保持冷静，错觉很快就会褪去的。"
+    },
+    {
+      "mood": "startled",
+      "writing": false,
+      "gaze_xy": [-0.55, 0.12],
+      "text": "……等一下。你刚才说，那面镜子里映出来的书柜，并不是现在这间屋子？"
+    },
+    {
+      "mood": "closed_rest",
+      "writing": false,
+      "gaze_xy": [0.0, 0.15],
+      "text": "呼……抱歉，只是突然觉得屋里有点冷。我们继续吧。"
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "lamp",
+      "label_cn": "琥珀玫瑰台灯",
+      "label_en": "Amber Rose Lamp",
+      "hint_cn": "点击循环切换暖灯 / 半明 / 熄灯",
+      "bbox_xyxy": [1563, 359, 1869, 812],
+      "use_landmark_polygon": "lamp",
+      "gaze_xy": [0.82, 0.25],
+      "action": "cycle_lamp"
+    },
+    {
+      "id": "watch",
+      "label_cn": "8:45 怀表",
+      "label_en": "8:45 Pocket Watch",
+      "hint_cn": "点一下，她会把怀表推给你。再点一下收回。",
+      "bbox_xyxy": [1356, 843, 1709, 986],
+      "use_landmark_polygon": "watch",
+      "gaze_xy": [0.58, 0.72],
+      "action": "watch_anomaly",
+      "lines": [
+        "先别看我。你看到的是几点？"
+      ]
+    },
+    {
+      "id": "mirror",
+      "label_cn": "椭圆雕花镜",
+      "label_en": "Oval Brass Mirror",
+      "hint_cn": "移动视线查看镜中视差 · 点击试探镜面",
+      "bbox_xyxy": [85, 374, 341, 859],
+      "use_landmark_polygon": "mirror",
+      "gaze_xy": [-0.88, 0.26],
+      "action": "mirror_glimpse",
+      "lines": [
+        "镜子里只映着彩窗和书架……请不要一直盯着镜面边缘看。",
+        "光线晃过玻璃时，影子总会慢上半拍。别被它分散了注意力。"
+      ]
+    },
+    {
+      "id": "notebook",
+      "label_cn": "问诊病历本",
+      "label_en": "Clinical Casebook",
+      "hint_cn": "点病历让她执笔，再点一次，她会掩住刚写的字。",
+      "bbox_xyxy": [568, 748, 1243, 867],
+      "use_landmark_polygon": "notebook",
+      "gaze_xy": [-0.36, 0.68],
+      "action": "touch_casebook",
+      "line_write": "好，请继续说，我把这一段补进今天的问诊记录里。",
+      "line_pause": "我先停笔。接下来这部分，我想看着你的眼睛听完。",
+      "line_cover": "刚才那句话，你愿意再说一遍吗？"
+    },
+    {
+      "id": "ink",
+      "label_cn": "鸢尾徽墨水瓶",
+      "label_en": "Inkwell",
+      "hint_cn": "点击抬笔蘸墨",
+      "bbox_xyxy": [443, 727, 539, 836],
+      "use_landmark_polygon": "ink",
+      "gaze_xy": [-0.62, 0.56],
+      "action": "dip_ink",
+      "lines": [
+        "这瓶墨水用了很久，字迹干透之后，边缘会微微发暗。",
+        "笔尖有点干了。稍微等我一下，我蘸一点墨。"
+      ]
+    },
+    {
+      "id": "drafts",
+      "label_cn": "病理草稿纸",
+      "label_en": "Clinical Drafts",
+      "hint_cn": "点击查看桌面神经图谱与手稿",
+      "bbox_xyxy": [94, 839, 719, 1036],
+      "use_landmark_polygon": "drafts",
+      "gaze_xy": [-0.66, 0.78],
+      "action": "inspect_drafts",
+      "lines": [
+        "这是先前的感官映射草稿……上面划掉的几行字，笔迹确实很像我，可我记不清是什么时候写的。",
+        "记忆和视觉偶尔会互相补全缺口。别担心，这正是我们今天要理清的。"
+      ]
+    },
+    {
+      "id": "roses",
+      "label_cn": "书架三枝红玫瑰",
+      "label_en": "Three Crimson Roses",
+      "hint_cn": "点击唤起穿堂微风与花瓣",
+      "bbox_xyxy": [498, 266, 650, 520],
+      "use_landmark_polygon": null,
+      "gaze_xy": [-0.55, -0.05],
+      "action": "wind_roses",
+      "lines": [
+        "书架上只有三枝刚剪下来的红玫瑰。风从窗缝吹进来，花香很淡，对吧？",
+        "……奇怪，刚才飘过去的花瓣，颜色怎么显得那么深。"
+      ]
+    },
+    {
+      "id": "head_ornament",
+      "label_cn": "蕾丝头饰与玫瑰",
+      "label_en": "Lace Bonnet",
+      "hint_cn": "移到玫瑰上，她会扶花。移开后松手；触屏可再点一次。",
+      "line_release": "……你刚才碰的是哪一朵？",
+      "bbox_xyxy": [795, 18, 1255, 225],
+      "use_landmark_polygon": null,
+      "gaze_xy": [0.0, -0.45],
+      "action": "touch_head",
+      "lines": [
+        "……请保持问诊桌的距离。我的发饰并没有歪。",
+        "只是玫瑰流苏被风吹动了而已，继续刚才的话题吧。"
+      ]
+    },
+    {
+      "id": "face_cheeks",
+      "label_cn": "凝视面容",
+      "label_en": "Gaze & Expression",
+      "hint_cn": "点击触发温和回应",
+      "bbox_xyxy": [900, 245, 1145, 428],
+      "use_landmark_polygon": null,
+      "gaze_xy": [0.0, 0.0],
+      "action": "touch_face",
+      "lines": [
+        "你一直在打量我。是我哪一句话让你觉得似曾相识了吗？",
+        "请放心，我会一直在这里听你说完。"
+      ]
+    },
+    {
+      "id": "brooch_cross",
+      "label_cn": "红宝石双十字胸针",
+      "label_en": "Crimson Brooch",
+      "hint_cn": "点击触发警惕与吊坠轻晃",
+      "bbox_xyxy": [1005, 445, 1108, 608],
+      "use_landmark_polygon": null,
+      "gaze_xy": [0.05, 0.32],
+      "action": "touch_brooch",
+      "lines": [
+        "这枚胸针……是我很早以前就戴在身上的。请不要靠得太近。",
+        "……刚才有一瞬间，好像听见了金属轻碰的声音。"
+      ]
+    }
+  ]
+}

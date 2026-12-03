@@ -1,0 +1,22 @@
+{
+  "bbox": [
+    995,
+    145,
+    1555,
+    810
+  ],
+  "frames": 49,
+  "columns": 3,
+  "rows": 2,
+  "sheets": [
+    "pose_0.webp",
+    "pose_1.webp",
+    "pose_2.webp",
+    "pose_3.webp",
+    "pose_4.webp",
+    "pose_5.webp",
+    "pose_6.webp",
+    "pose_7.webp",
+    "pose_8.webp"
+  ]
+}

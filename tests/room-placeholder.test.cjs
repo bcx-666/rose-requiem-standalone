@@ -130,15 +130,19 @@ test('runtime files contain zero upstream identifiers or legacy contacts', () =>
   const forbiddenTerms = [
     'Internal' + 'Beyond',
     'Sui' + '-IB',
-    '1282901880' + '@qq.com',
-    '1715941616' + '@qq.com',
     'application' + '.html',
     'IB-' + 'icon',
     'bg-' + 'internal',
     'bg-' + 'infernal',
     'paper-' + 'core:'
   ];
-  const forbidden = new RegExp(forbiddenTerms.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+  const forbidden = new RegExp(
+    [
+      ...forbiddenTerms.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+      '[A-Za-z0-9._%+-]+@qq\\.com'
+    ].join('|'),
+    'i'
+  );
   const targets = [
     'index.html', 'config.js', 'tools/serve.py',
     'study/index.html', 'study/study.js', 'study/standalone-views.js', 'study/standalone-views.css',

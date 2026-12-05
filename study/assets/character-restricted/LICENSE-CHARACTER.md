@@ -9,9 +9,10 @@ This license governs **all heroine character visual assets and character likenes
 - `portraits/` — Heroine expression portraits (light and dark persona variants)
 - `chibi/` — Heroine chibi idle art and walking sprite sheets (light and dark persona variants)
 - `poses/` — Heroine furniture pose animation sprite sheets (light and dark persona variants)
-- `live2d/` and `live2d_dark/` — Heroine Live2D layered parts, rig manifests, and `clips/greet_stacked.mp4`
+- `live2d/` — Heroine Live2D layered parts, rig manifests, and `clips/greet_stacked.mp4`
+- `study-theatre/` — Living Study Theatre anchor stills, Live2D rig/textures/lighting plates, UI plates featuring character likeness, and action cinema videos (`videos/01_entrance.mp4`–`07_rose_touch.mp4`)
 
-Any copy, extraction, derivative rendering, or portrayal of the Rose Requiem heroine character design and likeness remains subject to these terms even if moved or renamed.
+Any copy, extraction, derivative rendering, or portrayal of the Rose Requiem heroine character design and likeness — including character-bearing documentation screenshots (`docs/screenshots/03-theatre.webp`, `docs/screenshots/04-sanctuary.webp`) — remains subject to these terms even if moved or renamed.
 
 ## 2. License Grant (CC BY-NC-SA 4.0)
 
@@ -44,9 +45,11 @@ All Rose Requiem source code (`Apache-2.0`) and non-character environment/UI ass
    ```sh
    rm -rf study/assets/character-restricted
    ```
-2. Supply your own commercial-safe character portraits, chibi sprites, pose sheets, and Live2D rig, and update the directory paths in:
+2. Supply your own commercial-safe character portraits, chibi sprites, pose sheets, Live2D rig, and theatre videos, and update the asset paths in:
    - `study/room-sanctuary/character-pack.js`
    - Initial fallback `<img id="room-portrait">` `src` in `study/index.html`
+   - Character asset references in `study/theatre/`
+   - Remove or replace character-bearing documentation screenshots (`docs/screenshots/03-theatre.webp`, `docs/screenshots/04-sanctuary.webp`) before commercial redistribution.
 
 ## 6. Disclaimer
 

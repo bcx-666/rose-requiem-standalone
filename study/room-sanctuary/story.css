@@ -23,7 +23,7 @@
 .story-chapter, .story-responses { position: absolute; pointer-events: auto; }
 .story-chapter {
   isolation: isolate;
-  top: 2.6%; left: 2.2%; max-width: 81%; box-sizing: border-box;
+  top: 2.6%; left: 2.2%; max-width: calc(100% - 128px); box-sizing: border-box;
   display: flex; align-items: center; gap: 10px;
   padding: 7px 46px;
   color: #f6e2be; text-shadow: 0 1px 3px #14080e;
@@ -97,10 +97,15 @@
   border-image-source: url("../assets/room/ui/ui_button_plate_hover.webp");
 }
 #story-choices button:is(:hover,:focus-visible) { color: #fff4df; }
-#story-free, #story-notice, .story-setup fieldset, .story-setup > details {
+#story-free, #story-notice, .story-setup > details {
   border: 1px solid #846040; border-radius: 2px;
   background: #29151e url("../assets/room/ui/ui_velvet_linen_tile.webp") repeat center / 256px;
   box-shadow: inset 0 0 0 2px #1b0c14, inset 0 0 0 3px #604233;
+}
+.story-setup fieldset {
+  border: 1px solid #96704c; border-radius: 3px;
+  background: #26131c url("../assets/room/ui/ui_velvet_linen_tile.webp") repeat center / 256px;
+  box-shadow: 0 4px 12px rgba(8, 3, 7, .42);
 }
 #story-free, #story-notice { padding: 9px 14px; }
 #story-free summary, .story-setup summary {
@@ -143,9 +148,20 @@
 #story-notice { margin: 0; font-size: .9em; line-height: 1.6; text-align: center; }
 #room-sheet[data-story-sheet]:not([data-scene]) { width: min(560px, calc(100vw - 24px)); }
 .story-list-entry, .story-resume {
-  position: relative; display: block; width: 100%;
+  position: relative; display: block; width: 100%; box-sizing: border-box;
   padding: 13px 15px 18px; border: none; text-align: start;
-  color: var(--room-ink); font: inherit; background: transparent;
+  color: var(--room-ink); font: inherit; background: transparent; cursor: pointer;
+}
+.story-resume {
+  margin-bottom: 6px;
+  padding: 12px 18px 18px;
+  border: 1px solid #b38956;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(96, 30, 48, .54) 0%, rgba(38, 16, 26, .88) 100%),
+    #29151e url("../assets/room/ui/ui_velvet_linen_tile.webp") repeat center / 256px;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, .22), 0 6px 16px rgba(8, 3, 7, .48);
+  color: #fae6c2;
 }
 .story-list-entry::after, .story-resume::after {
   content: ""; position: absolute; left: 6%; right: 6%; bottom: 0; height: 9px;
@@ -266,7 +282,7 @@
 .story-transcript p, .story-list-entry, .story-caption { overflow-wrap: anywhere; }
 .compact .story-responses { top: 24%; bottom: 3%; left: 3%; width: 59%; }
 .low-room .story-responses { top: 17%; bottom: max(49%, var(--story-dialogue-clearance, 0px)); left: 19%; width: 62%; }
-:is(.compact, .low-room) .story-chapter { gap: 3px; padding: 3px 29px; max-width: 90%; }
+:is(.compact, .low-room) .story-chapter { gap: 3px; padding: 3px 29px; max-width: calc(100% - 108px); }
 :is(.compact, .low-room) .story-chapter button { padding: 3px 7px; }
 :is(.compact, .low-room) #story-choices button { min-height: 32px; padding: 6px max(31px, 12%); }
 @media (prefers-reduced-motion: reduce) {

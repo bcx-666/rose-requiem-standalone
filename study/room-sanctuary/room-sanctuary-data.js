@@ -2,6 +2,11 @@
   'use strict';
 
   const STORAGE_KEY = 'rose_requiem_room_v1';
+  const VOICE_CONFIG_KEY = STORAGE_KEY + '/voice/config';
+  const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+  const MAX_LOCAL_VALUE_CHARS = 512 * 1024;
+  const MAX_LOCAL_KEYS = 500;
+  const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const fortunes = [
     ['铜壶初沸', '玫瑰花苞 · 等候', '铜壶响过第三声，第一片花瓣才肯在水里舒展。', '愿你也有慢慢来的余地。'],
     ['窗边一枝', '白蔷薇 · 来信', '雨水顺着细茎落下，替未寄出的信轻轻封了口。', '愿你的心意抵达恰好的人。'],
@@ -42,10 +47,11 @@
     return date.getFullYear() + '-' + month + '-' + day;
   }
 
-  function dailyFortune(date = new Date()) {
+  function dailyFortune(date = new Date(), slotIndex = 0) {
     // Consecutive local calendar dates get distinct cards, including across DST changes.
     const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-    const index = ((day % fortunes.length) + fortunes.length) % fortunes.length;
+    const slotOffset = Number.isInteger(slotIndex) && slotIndex > 0 ? slotIndex * 4 : 0;
+    const index = (((day + slotOffset) % fortunes.length) + fortunes.length) % fortunes.length;
     return { date: localDate(date), ...fortunes[index] };
   }
 
@@ -56,13 +62,16 @@
     try { return globalThis.localStorage; } catch { return null; }
   }
 
-  function drawFortune(date = new Date(), storage = defaultStorage()) {
-    const card = dailyFortune(date);
-    const key = cardPrefix + card.date;
+  function drawFortune(date = new Date(), storage = defaultStorage(), slotIndex = 0) {
+    const baseDate = localDate(date);
+    const key = cardPrefix + baseDate;
     try {
-      const stored = storage?.getItem(key);
+      const stored = storage?.getItem(key) ?? memory.get(key);
       const existing = fortunes.find(f => f.title === stored);
-      if (existing) return { date: card.date, ...existing };
+      if (existing) return { date: baseDate, ...existing };
+    } catch { /* Fall through to draw a new card. */ }
+    const card = dailyFortune(date, slotIndex);
+    try {
       if (storage) {
         storage.setItem(key, card.title);
         memory.delete(key);
@@ -96,12 +105,15 @@
     return '花园的灯一盏盏熄了。这一窗夜雨还醒着，我陪你听它落慢一些。';
   }
 
+  const sleepKey = STORAGE_KEY + '/sleep';
+
   class SleepTimer {
     constructor() { this.exit(); }
-    enter() { this.active = true; this.deadline = null; }
-    exit() { this.active = false; this.deadline = null; }
+    enter() { this.active = true; this.deadline = null; this.minutes = null; }
+    exit() { this.active = false; this.deadline = null; this.minutes = null; }
     start(minutes, now = Date.now()) {
       if (!this.active || ![15, 30, 45].includes(minutes)) return false;
+      this.minutes = minutes;
       this.deadline = now + minutes * 60000;
       return true;
     }
@@ -112,6 +124,51 @@
       if (this.remaining(now) !== 0) return false;
       this.exit();
       return true;
+    }
+    save(storage = defaultStorage()) {
+      if (!storage) return false;
+      try {
+        if (!this.active) {
+          storage.removeItem?.(sleepKey);
+          return true;
+        }
+        storage.setItem?.(sleepKey, JSON.stringify({
+          active: true,
+          deadline: this.deadline,
+          minutes: this.minutes
+        }));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    restore(storage = defaultStorage(), now = Date.now()) {
+      if (!storage) return false;
+      try {
+        const raw = storage.getItem?.(sleepKey);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.active !== true) {
+          storage.removeItem?.(sleepKey);
+          return false;
+        }
+        if (parsed.deadline !== null && parsed.deadline !== undefined) {
+          const dl = Number(parsed.deadline);
+          if (!Number.isFinite(dl) || dl <= now) {
+            storage.removeItem?.(sleepKey);
+            this.exit();
+            return false;
+          }
+          this.active = true;
+          this.deadline = dl;
+          this.minutes = [15, 30, 45].includes(parsed.minutes) ? parsed.minutes : null;
+          return true;
+        }
+        this.enter();
+        return true;
+      } catch {
+        return false;
+      }
     }
   }
 
@@ -460,23 +517,94 @@
     }, factory);
   }
 
+  function isPlainObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function stripDangerousKeys(obj) {
+    if (!isPlainObject(obj)) return {};
+    const clean = {};
+    for (const key of Object.keys(obj)) {
+      if (FORBIDDEN_KEYS.has(key)) continue;
+      clean[key] = obj[key];
+    }
+    return clean;
+  }
+
+  function isSafeHttpUrl(url) {
+    if (typeof url !== 'string' || !url.trim()) return false;
+    try {
+      const parsed = new URL(url.trim());
+      return ['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }
+
+  function sanitizeVoiceConfigForBackup(rawValue, includeApiKeys) {
+    if (typeof rawValue !== 'string') return null;
+    if (includeApiKeys) return rawValue;
+    let parsed;
+    try {
+      parsed = JSON.parse(rawValue);
+    } catch {
+      return null;
+    }
+    if (!isPlainObject(parsed)) return null;
+    const sanitized = stripDangerousKeys(parsed);
+    sanitized.apiKey = '';
+    delete sanitized.apiKeys;
+    return JSON.stringify(sanitized);
+  }
+
+  function voiceConfigHasApiKey(rawValue) {
+    if (typeof rawValue !== 'string' || !rawValue.trim()) return false;
+    try {
+      const parsed = JSON.parse(rawValue);
+      if (!isPlainObject(parsed)) return false;
+      if (typeof parsed.apiKey === 'string' && parsed.apiKey.trim()) return true;
+      if (isPlainObject(parsed.apiKeys)) {
+        return Object.values(parsed.apiKeys).some(val => typeof val === 'string' && val.trim());
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
   async function exportBackup({ includeApiKeys = false } = {}, factory, storage = defaultStorage()) {
-    const dbData = await siteTransaction(DB_STORES, 'readonly', (tx, stores) => {
-      const posts = stores.includes('posts') ? tx.objectStore('posts').getAll() : null;
-      const memories = stores.includes('memories') ? tx.objectStore('memories').getAll() : null;
-      const apiConfigs = includeApiKeys && stores.includes('apiConfigs') ? tx.objectStore('apiConfigs').getAll() : null;
-      return () => ({
-        posts: posts?.result || [],
-        memories: memories?.result || [],
-        apiConfigs: apiConfigs?.result || []
-      });
-    }, factory).catch(() => ({ posts: [], memories: [], apiConfigs: [] }));
+    const source = factory === undefined ? globalThis.indexedDB : factory;
+    let dbData = { posts: [], memories: [], apiConfigs: [] };
+    if (source) {
+      try {
+        dbData = await siteTransaction(DB_STORES, 'readonly', (tx, stores) => {
+          const posts = stores.includes('posts') ? tx.objectStore('posts').getAll() : null;
+          const memories = stores.includes('memories') ? tx.objectStore('memories').getAll() : null;
+          const apiConfigs = includeApiKeys && stores.includes('apiConfigs') ? tx.objectStore('apiConfigs').getAll() : null;
+          return () => ({
+            posts: posts?.result || [],
+            memories: memories?.result || [],
+            apiConfigs: apiConfigs?.result || []
+          });
+        }, source);
+      } catch {
+        throw new Error('读取本地数据库失败，导出已中止以防生成空备份。');
+      }
+    }
 
     const local = {};
     try {
       for (let i = 0; storage && i < storage.length; i++) {
         const key = storage.key(i);
-        if (key?.startsWith(STORAGE_KEY)) local[key] = storage.getItem(key);
+        if (typeof key !== 'string' || FORBIDDEN_KEYS.has(key) || !key.startsWith(STORAGE_KEY)) continue;
+        const value = storage.getItem(key);
+        if (typeof value !== 'string') continue;
+        if (key === VOICE_CONFIG_KEY) {
+          const sanitized = sanitizeVoiceConfigForBackup(value, includeApiKeys);
+          if (sanitized !== null) local[key] = sanitized;
+        } else {
+          local[key] = value;
+        }
       }
     } catch { /* Ignore storage read errors in restricted environments. */ }
 
@@ -490,25 +618,135 @@
     };
   }
 
-  async function importBackup(rawPayload, factory, storage = defaultStorage()) {
+  function sanitizeBackupPost(item) {
+    if (!isPlainObject(item) || typeof item.id !== 'string') return null;
+    const id = item.id.trim().slice(0, 120);
+    if (!id || typeof item.content !== 'string') return null;
+    const content = item.content.slice(0, 20000);
+    if (!content.trim()) return null;
+    const base = stripDangerousKeys(item);
+    return {
+      ...base,
+      id,
+      title: typeof item.title === 'string' ? item.title.trim().slice(0, 120) : content.trim().slice(0, 24),
+      subtitle: typeof item.subtitle === 'string' ? item.subtitle.trim().slice(0, 160) : '',
+      category: typeof item.category === 'string' && item.category.trim() ? item.category.trim().slice(0, 60) : '玫瑰庄园',
+      content,
+      locked: Boolean(item.locked)
+    };
+  }
+
+  function sanitizeBackupMemory(item) {
+    if (!isPlainObject(item) || typeof item.id !== 'string') return null;
+    const id = item.id.trim().slice(0, 120);
+    if (!id) return null;
+    return {
+      ...stripDangerousKeys(item),
+      id
+    };
+  }
+
+  function sanitizeBackupAIConfig(item) {
+    if (!isPlainObject(item) || typeof item.id !== 'string') return null;
+    const id = item.id.trim().slice(0, 120);
+    if (!id) return null;
+    if (!isSafeHttpUrl(item.endpoint)) return null;
+    if (typeof item.apiKey !== 'string' || typeof item.model !== 'string') return null;
+    const apiKey = item.apiKey.trim().slice(0, 300);
+    const model = item.model.trim().slice(0, 120);
+    if (!apiKey || !model) return null;
+    return {
+      ...stripDangerousKeys(item),
+      id,
+      endpoint: item.endpoint.trim(),
+      apiKey,
+      model
+    };
+  }
+
+  function parseBackupPayload(rawPayload) {
     let payload = rawPayload;
     if (typeof payload === 'string') {
+      if (payload.length > MAX_BACKUP_BYTES) {
+        throw new Error('备份文件过大（超过 10 MB），已取消导入。');
+      }
       try { payload = JSON.parse(payload); }
       catch { throw new Error('备份文件不是合法的 JSON 格式。'); }
     }
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    if (!isPlainObject(payload)) {
       throw new Error('备份文件结构无效。');
     }
+    if (payload.app !== 'RoseRequiem') {
+      throw new Error('该文件不是有效的 Rose Requiem 备份存档。');
+    }
+    if (payload.schemaVersion !== undefined) {
+      if (!Number.isInteger(payload.schemaVersion) || payload.schemaVersion < 1) {
+        throw new Error('备份文件版本号无效。');
+      }
+      if (payload.schemaVersion > DB_VERSION) {
+        throw new Error('备份文件版本高于当前站点版本，无法导入。');
+      }
+    }
+    const hasDb = isPlainObject(payload.db);
+    const hasLocal = isPlainObject(payload.local);
+    if (!hasDb && !hasLocal) {
+      throw new Error('备份文件缺少有效的存档数据。');
+    }
 
-    const dbPayload = payload.db && typeof payload.db === 'object' ? payload.db : payload;
-    const filterRecords = items => Array.isArray(items)
-      ? items.filter(item => item && typeof item === 'object' && typeof item.id === 'string' && item.id.trim())
-      : [];
-    const posts = filterRecords(dbPayload.posts);
-    const memories = filterRecords(dbPayload.memories);
-    const apiConfigs = filterRecords(dbPayload.apiConfigs).filter(item =>
-      typeof item.endpoint === 'string' && typeof item.apiKey === 'string' && typeof item.model === 'string'
-    );
+    const dbPayload = hasDb ? payload.db : {};
+    const posts = Array.isArray(dbPayload.posts) ? dbPayload.posts.map(sanitizeBackupPost).filter(Boolean) : [];
+    const memories = Array.isArray(dbPayload.memories) ? dbPayload.memories.map(sanitizeBackupMemory).filter(Boolean) : [];
+    const apiConfigs = Array.isArray(dbPayload.apiConfigs) ? dbPayload.apiConfigs.map(sanitizeBackupAIConfig).filter(Boolean) : [];
+
+    const localEntries = [];
+    let hasVoiceApiKey = false;
+    if (hasLocal) {
+      for (const [key, value] of Object.entries(payload.local)) {
+        if (localEntries.length >= MAX_LOCAL_KEYS) break;
+        if (FORBIDDEN_KEYS.has(key) || !key.startsWith(STORAGE_KEY)) continue;
+        if (typeof value !== 'string' || value.length > MAX_LOCAL_VALUE_CHARS) continue;
+        if (key === VOICE_CONFIG_KEY && voiceConfigHasApiKey(value)) {
+          hasVoiceApiKey = true;
+        }
+        localEntries.push([key, value]);
+      }
+    }
+
+    return {
+      app: payload.app,
+      schemaVersion: payload.schemaVersion ?? DB_VERSION,
+      exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : '',
+      posts,
+      memories,
+      apiConfigs,
+      localEntries,
+      hasVoiceApiKey
+    };
+  }
+
+  function inspectBackup(rawPayload) {
+    const parsed = parseBackupPayload(rawPayload);
+    return {
+      app: parsed.app,
+      schemaVersion: parsed.schemaVersion,
+      exportedAt: parsed.exportedAt,
+      counts: {
+        posts: parsed.posts.length,
+        memories: parsed.memories.length,
+        apiConfigs: parsed.apiConfigs.length,
+        localKeys: parsed.localEntries.length
+      },
+      hasApiKeys: parsed.apiConfigs.length > 0 || parsed.hasVoiceApiKey,
+      hasVoiceApiKey: parsed.hasVoiceApiKey
+    };
+  }
+
+  async function importBackup(rawPayload, factory, storage = defaultStorage(), options = {}) {
+    const parsed = parseBackupPayload(rawPayload);
+    const includeApiKeys = options?.includeApiKeys !== false;
+    const posts = parsed.posts;
+    const memories = parsed.memories;
+    const apiConfigs = includeApiKeys ? parsed.apiConfigs : [];
 
     const counts = { posts: 0, memories: 0, apiConfigs: 0, localKeys: 0 };
     if (posts.length || memories.length || apiConfigs.length) {
@@ -525,12 +763,15 @@
       }, factory);
     }
 
-    const local = payload.local && typeof payload.local === 'object' && !Array.isArray(payload.local) ? payload.local : {};
     if (storage) {
-      for (const [key, value] of Object.entries(local)) {
-        if (!key.startsWith(STORAGE_KEY) || typeof value !== 'string') continue;
+      for (const [key, rawValue] of parsed.localEntries) {
+        let valueToWrite = rawValue;
+        if (key === VOICE_CONFIG_KEY && !includeApiKeys) {
+          valueToWrite = sanitizeVoiceConfigForBackup(rawValue, false);
+          if (valueToWrite === null) continue;
+        }
         try {
-          storage.setItem(key, value);
+          storage.setItem(key, valueToWrite);
           counts.localKeys++;
         } catch { /* Ignore quota limits on individual keys. */ }
       }
@@ -740,7 +981,7 @@
     SleepTimer, pairings, teas, desserts, teaPairing, loadTeaState, saveTeaState,
     teaTopics, teaTurn, teaPrompt,
     parseAIConfig, readAIConfig, listAIConfigs, saveAIConfig, activateAIConfig, deleteAIConfig,
-    listChroniclePosts, saveChroniclePost, deleteChroniclePost, exportBackup, importBackup,
+    listChroniclePosts, saveChroniclePost, deleteChroniclePost, exportBackup, inspectBackup, importBackup,
     requestTeaReply, requestModelReply, streamModelReply, siteTransaction
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -437,7 +437,10 @@
     return session.parentId ? epilogueChapters(session) : storyById(session.storyId).chapters;
   }
   function offlineAct(session, node, response, preface = '') {
-    const page = chapters(session)[session.acts.length][node];
+    const allChapters = chapters(session);
+    const chapterIdx = Math.min(session.acts.length, Math.max(0, allChapters.length - 1));
+    const bucket = allChapters[chapterIdx] || allChapters[0];
+    const page = bucket?.[node] || bucket?.[0];
     const act = {
       narration: preface + page.narration, mood: page.mood, atmosphere: page.atmosphere, node,
       choices: page.routes.map(([label]) => label), isEnding: page.routes.length === 0,
@@ -544,9 +547,13 @@
     }
     if (s.acts.length > s.target || (s.acts.length === s.target && !last?.isEnding)) return false;
     if (s.parentId) {
-      if (!episodeId(s.parentId) || s.target !== 3 || typeof (s.epilogue?.title ?? s.parentTitle) !== 'string' ||
+      const validTarget = s.mode === 'ai' ? (s.target >= 3 && s.target <= 12) : s.target === 3;
+      if (!episodeId(s.parentId) || !validTarget || typeof (s.epilogue?.title ?? s.parentTitle) !== 'string' ||
           typeof (s.epilogue?.quote ?? s.parentQuote) !== 'string') return false;
-    } else if (s.target !== 6) return false;
+    } else {
+      const validTarget = s.mode === 'ai' ? (s.target >= 6 && s.target <= 12) : s.target === 6;
+      if (!validTarget) return false;
+    }
     if (s.mode === 'ai') return !last?.isEnding || s.acts.length >= (s.parentId ? 3 : 5);
     if (s.mode !== 'offline' || !last || (!s.parentId && !storyById(s.storyId))) return false;
     if (!Number.isInteger(last.node)) return false;

@@ -124,6 +124,7 @@
     endpoint: VOICE_PROVIDERS['gemini-live'].endpoint,
     model: VOICE_PROVIDERS['gemini-live'].model,
     apiKey: '',
+    apiKeys: Object.freeze({}),
     voiceName: VOICE_PROVIDERS['gemini-live'].voiceName,
     vadMode: 'auto', // 'auto' | 'push-to-talk'
     enabledSanctuary: true,
@@ -378,11 +379,30 @@
     const endpointValidForTransport = preset.transport === 'websocket'
       ? /^wss?:\/\//i.test(rawEndpoint)
       : (preset.transport === 'http' ? /^https?:\/\//i.test(rawEndpoint) : Boolean(rawEndpoint));
+    const apiKeys = {};
+    if (input.apiKeys && typeof input.apiKeys === 'object' && !Array.isArray(input.apiKeys)) {
+      for (const [keyProvider, val] of Object.entries(input.apiKeys)) {
+        if (!VOICE_PROVIDERS[keyProvider]?.requiresKey) continue;
+        const cleanVal = safeText(val, 300);
+        if (cleanVal) apiKeys[keyProvider] = cleanVal;
+      }
+    }
+    let apiKey = '';
+    if (preset.requiresKey) {
+      if (typeof input.apiKey === 'string') {
+        apiKey = safeText(input.apiKey, 300);
+        if (apiKey) apiKeys[providerId] = apiKey;
+        else delete apiKeys[providerId];
+      } else {
+        apiKey = apiKeys[providerId] || '';
+      }
+    }
     return {
       provider: providerId,
       endpoint: endpointValidForTransport ? rawEndpoint : preset.endpoint,
       model: safeText(input.model, 120) || preset.model,
-      apiKey: safeText(input.apiKey, 300),
+      apiKey,
+      apiKeys,
       voiceName: safeText(input.voiceName, 60) || preset.voiceName,
       vadMode: input.vadMode === 'push-to-talk' ? 'push-to-talk' : 'auto',
       enabledSanctuary: typeof input.enabledSanctuary === 'boolean' ? input.enabledSanctuary : true,
@@ -423,7 +443,40 @@
   function saveConfig(partial, storage) {
     const store = safeStorage(storage);
     const current = getConfig(store);
-    const next = normalizeConfig({ ...current, ...(partial || {}) });
+    const hasPartial = Boolean(partial && typeof partial === 'object');
+    const nextProvider = hasPartial && Object.prototype.hasOwnProperty.call(VOICE_PROVIDERS, partial.provider)
+      ? partial.provider
+      : current.provider;
+    const hasExplicitKeysMap = hasPartial && Object.prototype.hasOwnProperty.call(partial, 'apiKeys');
+    const nextApiKeys = hasExplicitKeysMap ? {} : { ...(current.apiKeys || {}) };
+    if (!hasExplicitKeysMap && VOICE_PROVIDERS[current.provider]?.requiresKey && current.apiKey) {
+      nextApiKeys[current.provider] = current.apiKey;
+    }
+    if (hasExplicitKeysMap && partial.apiKeys && typeof partial.apiKeys === 'object' && !Array.isArray(partial.apiKeys)) {
+      for (const [k, v] of Object.entries(partial.apiKeys)) {
+        if (!VOICE_PROVIDERS[k]?.requiresKey) continue;
+        const cleanVal = safeText(v, 300);
+        if (cleanVal) nextApiKeys[k] = cleanVal;
+      }
+    }
+    const nextPreset = VOICE_PROVIDERS[nextProvider];
+    let nextApiKey = '';
+    if (hasPartial && Object.prototype.hasOwnProperty.call(partial, 'apiKey')) {
+      if (nextPreset?.requiresKey) {
+        nextApiKey = safeText(partial.apiKey, 300);
+        if (nextApiKey) nextApiKeys[nextProvider] = nextApiKey;
+        else delete nextApiKeys[nextProvider];
+      }
+    } else if (nextPreset?.requiresKey) {
+      nextApiKey = nextApiKeys[nextProvider] || '';
+    }
+    const next = normalizeConfig({
+      ...current,
+      ...(hasPartial ? partial : {}),
+      provider: nextProvider,
+      apiKey: nextApiKey,
+      apiKeys: nextApiKeys,
+    });
     try {
       store?.setItem?.(STORAGE_KEY, JSON.stringify(next));
     } catch {}
@@ -432,7 +485,7 @@
   }
 
   function clearCredentials(storage) {
-    return saveConfig({ apiKey: '' }, storage);
+    return saveConfig({ apiKey: '', apiKeys: {} }, storage);
   }
 
   function subscribe(fn) {
@@ -452,8 +505,13 @@
     const preset = VOICE_PROVIDERS[normalized.provider];
     if (!preset) return { ok: false, reason: '未知的语音接口协议。' };
     if (preset.transport === 'websocket') {
-      if (!/^wss?:\/\//i.test(normalized.endpoint)) {
-        return { ok: false, reason: 'WebSocket 接口地址必须以 wss:// 或 ws:// 开头。' };
+      let parsed;
+      try { parsed = new URL(normalized.endpoint); } catch { parsed = null; }
+      if (!parsed || !['wss:', 'ws:'].includes(parsed.protocol)) {
+        return { ok: false, reason: 'WebSocket 接口地址必须为合法的 wss:// 或 ws:// 地址。' };
+      }
+      if (parsed.username || parsed.password) {
+        return { ok: false, reason: '接口地址不可包含内嵌用户名或密码。' };
       }
       if (!normalized.model) return { ok: false, reason: '请填写实时语音模型 ID。' };
       if (preset.requiresKey && !normalized.apiKey) {
@@ -462,8 +520,13 @@
       return { ok: true, config: normalized };
     }
     if (preset.transport === 'http') {
-      if (!/^https?:\/\//i.test(normalized.endpoint)) {
-        return { ok: false, reason: 'HTTP 语音接口必须以 https:// 或 http:// 开头。' };
+      let parsed;
+      try { parsed = new URL(normalized.endpoint); } catch { parsed = null; }
+      if (!parsed || !['https:', 'http:'].includes(parsed.protocol)) {
+        return { ok: false, reason: 'HTTP 语音接口必须为合法的 https:// 或 http:// 地址。' };
+      }
+      if (parsed.username || parsed.password) {
+        return { ok: false, reason: '接口地址不可包含内嵌用户名或密码。' };
       }
       if (preset.requiresKey && !normalized.apiKey) {
         return { ok: false, reason: '请先填写语音接口 API Key。' };
@@ -1011,6 +1074,19 @@
     return `${base}${sep}${paramName}=${encodeURIComponent(key)}`;
   }
 
+  function resolveModelsUrl(endpoint) {
+    const httpUrl = String(endpoint || '').trim().replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
+    const parsed = new URL(httpUrl);
+    let pathname = parsed.pathname.replace(/\/+$/, '');
+    if (/\/models$/i.test(pathname)) {
+      return `${parsed.origin}${pathname}`;
+    }
+    pathname = pathname
+      .replace(/\/(?:chat\/completions|completions|responses|audio\/speech|speech|realtime)$/i, '')
+      .replace(/\/+$/, '');
+    return pathname ? `${parsed.origin}${pathname}/models` : `${parsed.origin}/v1/models`;
+  }
+
   async function fetchAvailableVoiceModels(candidate) {
     const cfg = normalizeConfig(candidate);
     const preset = VOICE_PROVIDERS[cfg.provider];
@@ -1024,7 +1100,9 @@
 
     if (cfg.provider === 'gemini-live') {
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}`);
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': cfg.apiKey },
+        });
         if (!res.ok) return { ok: false, models: preset.models || [], message: `拉取失败 (HTTP ${res.status})，请核对 API Key 或网络代理。` };
         const data = await res.json();
         const items = Array.isArray(data?.models) ? data.models : [];
@@ -1056,9 +1134,7 @@
 
     // OpenAI Realtime / Custom TTS compatible /v1/models lookup
     try {
-      const httpUrl = cfg.endpoint.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
-      const parsed = new URL(httpUrl);
-      const modelsUrl = `${parsed.origin}/v1/models`;
+      const modelsUrl = resolveModelsUrl(cfg.endpoint);
       const res = await fetch(modelsUrl, {
         headers: { Authorization: `Bearer ${cfg.apiKey}` },
       });
@@ -1879,7 +1955,7 @@
           const styleTag = voiceStyle === 'cute' ? '可爱' : '温柔';
           options.onEngine?.('feiyu-local', `肥鱼本地 TTS · ${styleTag}`);
           const entry = await synthesizeOpenAiStyleTts(
-            cfg.endpoint, cfg.model || 'feiyu-cosyvoice3', voiceStyle, cfg.apiKey, clean, '', ctrl?.signal, { speed }
+            cfg.endpoint, cfg.model || 'feiyu-cosyvoice3', voiceStyle, '', clean, '', ctrl?.signal, { speed }
           );
           if (cancelled) return false;
           if (entry) {
@@ -2017,6 +2093,8 @@
     let micProcessor = null;
     let speechRec = null;
     let micActive = false;
+    let micStartPromise = null;
+    let micSessionToken = 0;
     let pttActive = false;
     let speakingNow = false;
     let player = null;
@@ -2177,9 +2255,11 @@
           resolve(ok);
         };
 
+        let socket = null;
         try {
-          ws = new WebSocket(buildGeminiWebSocketUrl(cfg));
-          ws._markManualClose = () => { manualClose = true; };
+          socket = new WebSocket(buildGeminiWebSocketUrl(cfg));
+          socket._markManualClose = () => { manualClose = true; };
+          ws = socket;
           activeProvider = 'gemini-live';
         } catch (err) {
           setState('error', err?.message || 'WebSocket 初始化失败');
@@ -2188,18 +2268,25 @@
           return;
         }
 
-        ws.onopen = () => {
-          ws.send(JSON.stringify(buildGeminiSetupMessage(cfg, systemText, {
+        socket.onopen = () => {
+          if (ws !== socket) {
+            try { socket.close(1000); } catch {}
+            finish(false);
+            return;
+          }
+          socket.send(JSON.stringify(buildGeminiSetupMessage(cfg, systemText, {
             scope,
             sessionHandle: freshHandle || undefined,
           })));
         };
 
-        ws.onmessage = async event => {
+        socket.onmessage = async event => {
+          if (ws !== socket) return;
           try {
             const rawText = typeof event.data === 'string'
               ? event.data
               : (event.data instanceof Blob ? await event.data.text() : '');
+            if (ws !== socket) return;
             const msg = JSON.parse(rawText || '{}');
 
             if (msg.setupComplete !== undefined) {
@@ -2234,8 +2321,8 @@
                   },
                 });
               }
-              if (ws && ws.readyState === 1 && responses.length) {
-                ws.send(JSON.stringify({
+              if (ws === socket && socket.readyState === 1 && responses.length) {
+                socket.send(JSON.stringify({
                   toolResponse: { functionResponses: responses },
                 }));
               }
@@ -2287,13 +2374,22 @@
           } catch {}
         };
 
-        ws.onerror = () => {
+        socket.onerror = () => {
+          if (ws !== socket) {
+            finish(false);
+            return;
+          }
           setState('error', 'Gemini Live 连接中断，请检查网络代理、模型 ID 或 API Key。');
           options.onError?.(new Error('Gemini Live WebSocket error'));
           finish(false);
         };
 
-        ws.onclose = event => {
+        socket.onclose = event => {
+          if (ws !== socket) {
+            finish(false);
+            return;
+          }
+          ws = null;
           stopMic();
           flushUserTranscript();
           flushModelTranscript();
@@ -2331,12 +2427,14 @@
           resolve(ok);
         };
 
+        let socket = null;
         try {
           const url = buildOpenAIRealtimeUrl(cfg);
           const protocols = cfg.apiKey
             ? ['realtime', `openai-insecure-api-key.${cfg.apiKey}`, 'openai-beta.realtime-v1']
             : ['realtime'];
-          ws = new WebSocket(url, protocols);
+          socket = new WebSocket(url, protocols);
+          ws = socket;
           activeProvider = 'openai-realtime';
         } catch (err) {
           setState('error', err?.message || 'Realtime WebSocket 初始化失败');
@@ -2345,9 +2443,14 @@
           return;
         }
 
-        ws.onopen = () => {
+        socket.onopen = () => {
+          if (ws !== socket) {
+            try { socket.close(1000); } catch {}
+            finish(false);
+            return;
+          }
           const tools = cfg.enableActionDirectives ? buildOpenAITools(scope) : [];
-          ws.send(JSON.stringify({
+          socket.send(JSON.stringify({
             type: 'session.update',
             session: {
               modalities: ['audio', 'text'],
@@ -2365,7 +2468,8 @@
           finish(true);
         };
 
-        ws.onmessage = async event => {
+        socket.onmessage = async event => {
+          if (ws !== socket) return;
           try {
             const msg = JSON.parse(typeof event.data === 'string' ? event.data : '{}');
             if (msg.type === 'input_audio_buffer.speech_started') {
@@ -2386,8 +2490,8 @@
               let parsedArgs = {};
               try { parsedArgs = JSON.parse(msg.arguments || '{}'); } catch {}
               const outcome = await executeActionCall({ id: msg.call_id, name: msg.name, args: parsedArgs }, 'tool');
-              if (ws && ws.readyState === 1) {
-                ws.send(JSON.stringify({
+              if (ws === socket && socket.readyState === 1) {
+                socket.send(JSON.stringify({
                   type: 'conversation.item.create',
                   item: {
                     type: 'function_call_output',
@@ -2399,7 +2503,7 @@
                     }),
                   },
                 }));
-                ws.send(JSON.stringify({ type: 'response.create' }));
+                socket.send(JSON.stringify({ type: 'response.create' }));
               }
             } else if (msg.type === 'error') {
               options.onError?.(new Error(msg.error?.message || 'Realtime 接口返回错误'));
@@ -2407,13 +2511,22 @@
           } catch {}
         };
 
-        ws.onerror = () => {
+        socket.onerror = () => {
+          if (ws !== socket) {
+            finish(false);
+            return;
+          }
           setState('error', 'OpenAI Realtime 连接中断，请检查网关地址或临时 Token。');
           options.onError?.(new Error('OpenAI Realtime WebSocket error'));
           finish(false);
         };
 
-        ws.onclose = () => {
+        socket.onclose = () => {
+          if (ws !== socket) {
+            finish(false);
+            return;
+          }
+          ws = null;
           stopMic();
           flushUserTranscript();
           flushModelTranscript();
@@ -2495,6 +2608,7 @@
 
     async function startMic() {
       if (micActive) return true;
+      if (micStartPromise) return micStartPromise;
       if (activeProvider === 'browser-speech' || activeProvider === 'custom-tts' || activeProvider === 'feiyu-local') {
         return startLocalSpeechRecognition();
       }
@@ -2503,53 +2617,88 @@
         options.onError?.(new Error('当前浏览器不支持麦克风权限访问。'));
         return false;
       }
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-        });
-        const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-        micCtx = new AC();
-        const source = micCtx.createMediaStreamSource(micStream);
-        micProcessor = micCtx.createScriptProcessor(4096, 1, 1);
-        const cfg = getConfig();
-        const targetRate = activeProvider === 'openai-realtime' ? 24000 : 16000;
-        micProcessor.onaudioprocess = ev => {
-          if (!micActive || !ws || ws.readyState !== 1) return;
-          if (cfg.vadMode === 'push-to-talk' && !pttActive) {
-            options.onMicLevel?.(0);
-            return;
+
+      const token = ++micSessionToken;
+      const socketAtStart = ws;
+
+      micStartPromise = (async () => {
+        let stream = null;
+        let ctx = null;
+        let processor = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+          });
+          if (token !== micSessionToken || ws !== socketAtStart || !ws || ws.readyState !== 1) {
+            stream.getTracks().forEach(t => t.stop());
+            return false;
           }
-          const samples = ev.inputBuffer.getChannelData(0);
-          options.onMicLevel?.(computeRms(samples));
-          const pcm = resampleToPcm16(samples, micCtx.sampleRate, targetRate);
-          if (activeProvider === 'openai-realtime') {
-            ws.send(JSON.stringify({
-              type: 'input_audio_buffer.append',
-              audio: int16ToBase64(pcm),
-            }));
-          } else {
-            ws.send(JSON.stringify({
-              realtimeInput: {
-                audio: {
-                  mimeType: 'audio/pcm;rate=16000',
-                  data: int16ToBase64(pcm),
+
+          const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+          ctx = new AC();
+          const source = ctx.createMediaStreamSource(stream);
+          processor = ctx.createScriptProcessor(4096, 1, 1);
+          const cfg = getConfig();
+          const targetRate = activeProvider === 'openai-realtime' ? 24000 : 16000;
+          processor.onaudioprocess = ev => {
+            if (!micActive || ws !== socketAtStart || !ws || ws.readyState !== 1) return;
+            if (cfg.vadMode === 'push-to-talk' && !pttActive) {
+              options.onMicLevel?.(0);
+              return;
+            }
+            const samples = ev.inputBuffer.getChannelData(0);
+            options.onMicLevel?.(computeRms(samples));
+            const pcm = resampleToPcm16(samples, ctx.sampleRate, targetRate);
+            if (activeProvider === 'openai-realtime') {
+              socketAtStart.send(JSON.stringify({
+                type: 'input_audio_buffer.append',
+                audio: int16ToBase64(pcm),
+              }));
+            } else {
+              socketAtStart.send(JSON.stringify({
+                realtimeInput: {
+                  audio: {
+                    mimeType: 'audio/pcm;rate=16000',
+                    data: int16ToBase64(pcm),
+                  },
                 },
-              },
-            }));
+              }));
+            }
+          };
+          source.connect(processor);
+          processor.connect(ctx.destination);
+
+          micStream = stream;
+          micCtx = ctx;
+          micProcessor = processor;
+          micActive = true;
+          options.onMicChange?.(true);
+          return true;
+        } catch (err) {
+          if (processor) {
+            try { processor.disconnect(); } catch {}
           }
-        };
-        source.connect(micProcessor);
-        micProcessor.connect(micCtx.destination);
-        micActive = true;
-        options.onMicChange?.(true);
-        return true;
-      } catch (err) {
-        options.onError?.(err);
-        return false;
-      }
+          if (ctx) {
+            try { ctx.close(); } catch {}
+          }
+          if (stream) {
+            stream.getTracks().forEach(t => t.stop());
+          }
+          micStream = null;
+          micCtx = null;
+          micProcessor = null;
+          options.onError?.(err);
+          return false;
+        }
+      })().finally(() => {
+        micStartPromise = null;
+      });
+
+      return micStartPromise;
     }
 
     function stopMic() {
+      micSessionToken++;
       const wasActive = micActive;
       micActive = false;
       pttActive = false;
@@ -2729,10 +2878,11 @@
     }
 
     function disconnect() {
+      const oldWs = ws;
+      ws = null;
       stopMic();
-      if (ws) {
-        try { ws._markManualClose?.(); ws.close(1000); } catch {}
-        ws = null;
+      if (oldWs) {
+        try { oldWs._markManualClose?.(); oldWs.close(1000); } catch {}
       }
       activeProvider = '';
       if (player) {
@@ -2746,9 +2896,16 @@
       if (state !== 'idle') setState('idle', '');
     }
 
+    const unsubCfg = subscribe(cfg => {
+      if (player && Number.isFinite(cfg?.volume)) {
+        player.setVolume(cfg.volume);
+      }
+    });
+
     function destroy() {
       disconnect();
       unsubMem();
+      unsubCfg();
     }
 
     return {

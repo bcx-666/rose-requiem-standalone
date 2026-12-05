@@ -170,7 +170,18 @@
     }
 
     function actorDepth(y) {
-      return y < 480 ? 1 - (480-y)/790 : 1 + (y-480)/4225;
+      const t = (y - 480) / 340;
+      return 1 + 0.16 * t + 0.02 * t * Math.abs(t);
+    }
+    function actorFilter(x, y) {
+      const dHearth = Math.hypot((x - 1015) / 340, (y - 360) / 280);
+      const dWindow = Math.hypot((x - 665) / 300, (y - 290) / 260);
+      const warm = Math.max(0, 1 - dHearth);
+      const cool = Math.max(0, 1 - dWindow);
+      const sepia = (warm * 0.14).toFixed(3);
+      const sat = (1 + warm * 0.08 - cool * 0.06).toFixed(3);
+      const bri = (0.90 + warm * 0.06 - cool * 0.03).toFixed(3);
+      return `brightness(${bri}) contrast(1.04) saturate(${sat}) sepia(${sepia})`;
     }
     function paintActor() {
       const step = moving && !reduced.matches ? [0,1,2,1][Math.floor(stride*7)%4] : 1;
@@ -186,6 +197,7 @@
       }
       const depth = actorDepth(position.y);
       actor.style.transform = 'translate('+position.x+'px,'+position.y+'px) scale('+depth+')';
+      sprite.style.filter = actorFilter(position.x, position.y);
       actor.classList.toggle('rose-walking',moving && !reduced.matches);
     }
     function paintPose() {
@@ -316,6 +328,7 @@
       caption.textContent = item.label;
       element('i','rose-nameplate-art',caption).setAttribute('aria-hidden','true');
       caption.dataset.compactLabel = compactLabels[item.id];
+      caption.dataset.labelId = item.id;
       const cx = Math.min(1548, Math.max(124, Math.round(left + w / 2)));
       const cy = restingLabelY[item.id] ?? Math.min(896, Math.max(48, Math.round(top + h / 2)));
       if (Object.hasOwn(restingLabelY,item.id)) caption.dataset.restingLabel = '';

@@ -407,7 +407,13 @@
           }
         }
         if (session.graph) {
-          session = { ...session, graph: null, graphNode: null, target: session.parentId ? 3 : 6 };
+          const baseTarget = session.parentId ? 3 : 6;
+          session = {
+            ...session,
+            graph: null,
+            graphNode: null,
+            target: Math.min(12, Math.max(baseTarget, session.acts.length + 1))
+          };
         }
         nextAI(response);
         return;

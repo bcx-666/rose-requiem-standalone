@@ -71,9 +71,10 @@
 }
 .gram-console button:hover { color: #fff3d6; }
 .gram-console .gram-needle {
-  min-width: 68px;
-  border: 1px solid transparent;
-  border-image: var(--room-plate) 0 176 fill / 0 12px stretch;
+  min-width: 112px;
+  padding: 4px 34px;
+  border: 0 solid transparent;
+  border-image: var(--room-plate) 0 176 fill / 0 34px stretch;
   background: transparent;
 }
 .gram-console .gram-needle:is(:hover,:focus-visible),

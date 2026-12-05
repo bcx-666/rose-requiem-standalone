@@ -428,12 +428,19 @@
     let dragLastAngle = 0;
     let dragMoved = false;
 
+    let lastCssSize = 0;
+    let lastDpr = 0;
+
     function resize() {
       const rect = wrap.getBoundingClientRect();
-      const size = Math.max(280, Math.round(Math.min(rect.width || 480, rect.height || 480)));
+      const size = Math.max(220, Math.round(Math.min(rect.width || 480, rect.height || 480)));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(size * dpr);
-      canvas.height = Math.round(size * dpr);
+      if (size !== lastCssSize || dpr !== lastDpr) {
+        lastCssSize = size;
+        lastDpr = dpr;
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return size;
     }
@@ -584,6 +591,43 @@
       ctx.stroke();
       ctx.restore();
 
+      // Track all placed labels across planets, stars, and constellations to eliminate overlaps
+      const placedLabels = [];
+      const canPlaceLabel = (x, y, w, h = 12) => {
+        if (Math.hypot(x - cx, y - cy) > domeR - 14) return false;
+        for (const prev of placedLabels) {
+          if (Math.abs(prev.x - x) < (prev.w + w) * 0.52 && Math.abs(prev.y - y) < (prev.h + h) * 0.55) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      // Pre-reserve visible planet label zones first so stars/constellations never stomp on planets
+      const visiblePlanets = [];
+      for (const p of skyState.planets) {
+        if (p.altitude < -0.5) continue;
+        const pr = projectSky(Math.max(0, p.altitude), p.azimuth, cx, cy, domeR);
+        if (!pr) continue;
+        const baseR = p.id === 'sun' ? 8.5 : (p.id === 'moon' ? 7.5 : 5.5);
+        const flipLeft = pr.x > cx + domeR * 0.48;
+        const estW = p.zhName.length * 11 + 8;
+        let lx = flipLeft ? pr.x - baseR - 5 : pr.x + baseR + 5;
+        let ly = pr.y + 3.5;
+        const offsets = [0, -13, 13, -25, 25, -36, 36];
+        for (const dy of offsets) {
+          const candY = pr.y + 3.5 + dy;
+          const centerX = flipLeft ? lx - estW / 2 : lx + estW / 2;
+          if (canPlaceLabel(centerX, candY - 3, estW, 13)) {
+            ly = candY;
+            break;
+          }
+        }
+        const finalCenterX = flipLeft ? lx - estW / 2 : lx + estW / 2;
+        placedLabels.push({ x: finalCenterX, y: ly - 3, w: estW, h: 13 });
+        visiblePlanets.push({ p, pr, baseR, flipLeft, lx, ly });
+      }
+
       // Constellation stick lines & subtle engraved names
       ctx.strokeStyle = 'rgba(176, 196, 234, 0.28)';
       ctx.lineWidth = 0.9;
@@ -606,10 +650,16 @@
           if (sb.altitude > 4) { sumX += pb.x; sumY += pb.y; visCount++; }
         }
         if (visCount >= 2) {
-          ctx.font = '400 10px "Noto Serif SC", serif';
-          ctx.fillStyle = 'rgba(190, 206, 236, 0.42)';
-          ctx.textAlign = 'center';
-          ctx.fillText(con.zhName, sumX / visCount, sumY / visCount + 11);
+          const lx = sumX / visCount;
+          const ly = sumY / visCount + 11;
+          const estW = con.zhName.length * 10.5 + 6;
+          if (canPlaceLabel(lx, ly - 3, estW, 12)) {
+            placedLabels.push({ x: lx, y: ly - 3, w: estW, h: 12 });
+            ctx.font = '400 10px "Study Song", serif';
+            ctx.fillStyle = 'rgba(190, 206, 236, 0.42)';
+            ctx.textAlign = 'center';
+            ctx.fillText(con.zhName, lx, ly);
+          }
         }
       }
 
@@ -637,26 +687,28 @@
         ctx.fill();
 
         if (star.mag <= 1.25 || star.id === 'polaris') {
-          ctx.font = '400 9.5px "Noto Serif SC", serif';
-          ctx.fillStyle = 'rgba(235, 224, 206, 0.66)';
-          ctx.textAlign = 'left';
-          ctx.fillText(star.zhName, pr.x + r + 4, pr.y + 3);
+          const flipLeft = pr.x > cx + domeR * 0.48;
+          const lx = flipLeft ? pr.x - r - 4 : pr.x + r + 4;
+          const ly = pr.y + 3;
+          const estW = star.zhName.length * 10 + 6;
+          const centerX = flipLeft ? lx - estW / 2 : lx + estW / 2;
+          if (canPlaceLabel(centerX, ly - 3, estW, 11)) {
+            placedLabels.push({ x: centerX, y: ly - 3, w: estW, h: 11 });
+            ctx.font = '400 10px "Study Song", serif';
+            ctx.fillStyle = 'rgba(235, 224, 206, 0.72)';
+            ctx.textAlign = flipLeft ? 'right' : 'left';
+            ctx.fillText(star.zhName, lx, ly);
+          }
         }
         hitTargets.push({ kind: 'star', item: star, x: pr.x, y: pr.y, hitR: Math.max(9, r + 6) });
       }
 
-      // Visible Planets (Sun, Moon, Mercury..Pluto) with smart label anti-collision
-      const placedLabels = [];
-      for (const p of skyState.planets) {
-        if (p.altitude < -0.5) continue;
-        const pr = projectSky(Math.max(0, p.altitude), p.azimuth, cx, cy, domeR);
-        if (!pr) continue;
+      // Visible Planets (Sun, Moon, Mercury..Pluto)
+      for (const { p, pr, baseR, flipLeft, lx, ly } of visiblePlanets) {
         const color = PLANET_COLORS[p.id] || '#f6dfb2';
         const isFocused = focusedPlanetId === p.id;
         const isHovered = hoveredTarget?.kind === 'planet' && hoveredTarget.item.id === p.id;
-        const baseR = p.id === 'sun' ? 8.5 : (p.id === 'moon' ? 7.5 : 5.5);
 
-        // Luminous halo
         const halo = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, baseR * 3.2);
         halo.addColorStop(0, color);
         halo.addColorStop(0.45, 'rgba(235, 198, 134, 0.36)');
@@ -682,17 +734,16 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        const flipLeft = pr.x > cx + domeR * 0.56;
-        let lx = flipLeft ? pr.x - baseR - 5 : pr.x + baseR + 5;
-        let ly = pr.y + 3.5;
-        for (const prev of placedLabels) {
-          if (Math.abs(prev.x - lx) < 34 && Math.abs(prev.y - ly) < 12) {
-            ly += 12;
-          }
+        if (Math.abs(ly - (pr.y + 3.5)) > 8) {
+          ctx.beginPath();
+          ctx.moveTo(pr.x + (flipLeft ? -baseR : baseR), pr.y);
+          ctx.lineTo(lx + (flipLeft ? 2 : -2), ly - 3);
+          ctx.strokeStyle = 'rgba(235, 206, 152, 0.42)';
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
         }
-        placedLabels.push({ x: lx, y: ly });
 
-        ctx.font = '600 10.5px "Noto Serif SC", serif';
+        ctx.font = '600 11px "Study Song", serif';
         ctx.fillStyle = '#fff1d4';
         ctx.textAlign = flipLeft ? 'right' : 'left';
         ctx.fillText(p.zhName, lx, ly);
@@ -766,6 +817,7 @@
       }
 
       const hit = pickTarget(ev.clientX, ev.clientY);
+      const changed = hit?.kind !== hoveredTarget?.kind || hit?.item?.id !== hoveredTarget?.item?.id;
       hoveredTarget = hit;
       canvas.style.cursor = hit ? 'pointer' : 'grab';
       if (hit) {
@@ -780,7 +832,7 @@
       } else {
         tooltip.hidden = true;
       }
-      draw();
+      if (changed) draw();
     });
 
     canvas.addEventListener('pointerup', ev => {
@@ -872,12 +924,19 @@
     let dragStart = { x: 0, y: 0, yaw: 0, pitch: 0 };
     let dragMoved = false;
 
+    let lastCssSize = 0;
+    let lastDpr = 0;
+
     function resize() {
       const rect = wrap.getBoundingClientRect();
-      const size = Math.max(280, Math.round(Math.min(rect.width || 480, rect.height || 480)));
+      const size = Math.max(220, Math.round(Math.min(rect.width || 480, rect.height || 480)));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(size * dpr);
-      canvas.height = Math.round(size * dpr);
+      if (size !== lastCssSize || dpr !== lastDpr) {
+        lastCssSize = size;
+        lastDpr = dpr;
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return size;
     }
@@ -1092,6 +1151,7 @@
 
       // Sort back-to-front (smaller z first)
       queue.sort((a, b) => a.z - b.z);
+      const pendingOrreryLabels = [];
 
       for (const entry of queue) {
         const { kind, proj, item } = entry;
@@ -1221,15 +1281,63 @@
           ctx.restore();
         }
 
-        // Crisp label (auto-flip left near right circular edge so labels never clip)
-        const flipLeft = proj.x > cx + stageR * 0.52;
-        const pad = pr + (item.hasRing ? 11 : 6);
-        ctx.font = isFocus ? '600 11px "Noto Serif SC", serif' : '400 10px "Noto Serif SC", serif';
-        ctx.fillStyle = isFocus ? '#fff3da' : 'rgba(235, 218, 194, 0.84)';
-        ctx.textAlign = flipLeft ? 'right' : 'left';
-        ctx.fillText(item.zhName, flipLeft ? proj.x - pad : proj.x + pad, proj.y + 3.5);
-
+        // Collect planet label for post-sphere anti-collision layout
+        pendingOrreryLabels.push({ item, proj, pr, isFocus });
         hitTargets.push({ kind: 'planet', item, x: proj.x, y: proj.y, hitR: pr + 10 });
+      }
+
+      // Draw collision-resolved 3D Orrery planet labels with leader ticks when displaced
+      const sunClearR = 22 * zoom * sunProj.persp;
+      const placedOrreryBoxes = [{ x: sunProj.x, y: sunProj.y, w: sunClearR * 1.5, h: sunClearR * 1.4 }];
+      for (const entry of pendingOrreryLabels) {
+        // Reserve sphere discs so labels avoid covering neighboring planets
+        placedOrreryBoxes.push({ x: entry.proj.x, y: entry.proj.y, w: entry.pr * 2 + 4, h: entry.pr * 2 + 4 });
+      }
+      // Prioritize focused/hovered planets, then outer-to-inner so inner planets fan cleanly outward
+      const labelOrder = [...pendingOrreryLabels].sort((a, b) => {
+        if (a.isFocus !== b.isFocus) return a.isFocus ? -1 : 1;
+        return b.item.visR - a.item.visR;
+      });
+      for (const { item, proj, pr, isFocus } of labelOrder) {
+        const estW = item.zhName.length * 11 + 6;
+        const estH = 13;
+        const preferLeft = proj.x < sunProj.x ? (proj.x > cx - stageR * 0.62) : (proj.x > cx + stageR * 0.48);
+        const pad = pr + (item.hasRing ? 12 : 7);
+        const candidates = [];
+        for (const flip of [preferLeft, !preferLeft]) {
+          for (const dy of [0, -14, 14, -27, 27, -40, 40]) {
+            const lx = flip ? proj.x - pad : proj.x + pad;
+            const ly = proj.y + 3.5 + dy;
+            const bx = flip ? lx - estW / 2 : lx + estW / 2;
+            const by = ly - 3.5;
+            candidates.push({ flip, lx, ly, bx, by, penalty: Math.abs(dy) + (flip === preferLeft ? 0 : 8) });
+          }
+        }
+        candidates.sort((a, b) => a.penalty - b.penalty);
+        let chosen = null;
+        for (const c of candidates) {
+          if (Math.hypot(c.bx - cx, c.by - cy) > stageR - 16) continue;
+          const hit = placedOrreryBoxes.some(b =>
+            Math.abs(b.x - c.bx) < (b.w + estW) * 0.5 && Math.abs(b.y - c.by) < (b.h + estH) * 0.52
+          );
+          if (!hit) { chosen = c; break; }
+        }
+        if (!chosen && isFocus) chosen = candidates[0];
+        if (!chosen) continue;
+
+        placedOrreryBoxes.push({ x: chosen.bx, y: chosen.by, w: estW, h: estH });
+        if (Math.abs(chosen.ly - (proj.y + 3.5)) > 8) {
+          ctx.beginPath();
+          ctx.moveTo(proj.x + (chosen.flip ? -pr - 1 : pr + 1), proj.y);
+          ctx.lineTo(chosen.lx + (chosen.flip ? 2 : -2), chosen.ly - 3.5);
+          ctx.strokeStyle = 'rgba(235, 206, 152, 0.44)';
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
+        }
+        ctx.font = isFocus ? '600 11.5px "Study Song", serif' : '400 10.5px "Study Song", serif';
+        ctx.fillStyle = isFocus ? '#fff3da' : 'rgba(240, 224, 200, 0.9)';
+        ctx.textAlign = chosen.flip ? 'right' : 'left';
+        ctx.fillText(item.zhName, chosen.lx, chosen.ly);
       }
 
       ctx.restore();
@@ -1279,7 +1387,9 @@
       }
 
       const hit = pickTarget(ev.clientX, ev.clientY);
-      hoveredId = hit?.item?.id || null;
+      const nextId = hit?.item?.id || null;
+      const changed = nextId !== hoveredId;
+      hoveredId = nextId;
       canvas.style.cursor = hit ? 'pointer' : 'grab';
       if (hit) {
         const item = hit.item;
@@ -1298,7 +1408,7 @@
       } else {
         tooltip.hidden = true;
       }
-      draw();
+      if (changed) draw();
     });
 
     canvas.addEventListener('pointerup', ev => {

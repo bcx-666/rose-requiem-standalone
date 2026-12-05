@@ -58,22 +58,39 @@
     ctx.fillText(value, x, y, maxWidth);
   }
 
+  const NO_START = new Set([...'，。！？；：、」』）》】〉…—·,.!?;:)']);
+  const NO_END = new Set([...'「『（《【〈([']);
+
   function wrapped(ctx, text, bounds, font, color, step) {
     const rows = [];
     let row = '';
     ctx.font = font;
-    for (const glyph of String(text).trim().replace(/\s+/g, ' ')) {
+    for (const glyph of Array.from(String(text).trim().replace(/\s+/g, ' '))) {
+      if (!row && glyph === ' ') continue;
       if (row && ctx.measureText(row + glyph).width > bounds.w) {
+        if (NO_START.has(glyph) && row.length > 1) {
+          const carry = row.slice(-1);
+          rows.push(row.slice(0, -1).trimEnd());
+          row = carry + glyph;
+          continue;
+        }
+        const tail = row.slice(-1);
+        if (NO_END.has(tail) && row.length > 1) {
+          rows.push(row.slice(0, -1).trimEnd());
+          row = tail + glyph;
+          continue;
+        }
         rows.push(row.trimEnd());
-        row = '';
+        row = glyph === ' ' ? '' : glyph;
+      } else {
+        row += glyph;
       }
-      if (row || glyph !== ' ') row += glyph;
     }
     if (row) rows.push(row);
-    const limit = Math.floor(bounds.h / step);
+    const limit = Math.max(1, Math.floor(bounds.h / step));
     if (rows.length > limit) {
       rows.length = limit;
-      rows[limit - 1] = rows[limit - 1].slice(0, -1) + '…';
+      rows[limit - 1] = rows[limit - 1].replace(/[，。、；：,.!?;:\s]?$/, '') + '…';
     }
     rows.forEach((value, index) => line(ctx, value, bounds.x + bounds.w / 2,
       bounds.y + index * step, font, color, bounds.w));
@@ -155,13 +172,15 @@
       const card = canonical[index];
       ctx.save();
       ctx.beginPath();
-      const inset = .045;
-      const inner = 1 - inset * 2;
-      ctx.roundRect(x + w * inset, y + h * inset, w * inner, h * inner, w * .065);
+      const insetX = .082;
+      const insetY = .072;
+      const innerW = 1 - insetX * 2;
+      const innerH = 1 - insetY * 2;
+      ctx.roundRect(x + w * insetX, y + h * insetY, w * innerW, h * innerH, w * .035);
       ctx.clip();
       ctx.translate(x + w / 2, y + h / 2);
       if (item.reversed) ctx.rotate(Math.PI);
-      cover(ctx, portraits[index], -w * inner / 2, -h * inner / 2, w * inner, h * inner);
+      cover(ctx, portraits[index], -w * innerW / 2, -h * innerH / 2, w * innerW, h * innerH);
       ctx.restore();
       ctx.drawImage(frame, x, y, w, h);
       line(ctx, card.numeral + ' · ' + card.zhName, x + w / 2, y + h + 22, '28px ' + readingFace, ivory, w + 20);

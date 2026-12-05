@@ -65,21 +65,81 @@
     return Data.ZODIAC_SIGNS[idx];
   }
 
-  function toUTCDate({ dateStr, timeStr = '12:00', tzOffset = 8 } = {}) {
+  function formatPartsUtcMs(date, tz) {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    });
+    const parts = {};
+    for (const part of dtf.formatToParts(date)) {
+      if (part.type !== 'literal') parts[part.type] = Number(part.value);
+    }
+    const hour = parts.hour === 24 ? 0 : (parts.hour || 0);
+    return Date.UTC(parts.year, (parts.month || 1) - 1, parts.day || 1, hour, parts.minute || 0, parts.second || 0);
+  }
+
+  function offsetAtInstant(date, tz, fallbackOffset = 8) {
+    const fallback = Number.isFinite(Number(fallbackOffset)) ? Number(fallbackOffset) : 0;
+    if (!tz || typeof tz !== 'string' || !tz.trim()) return fallback;
+    try {
+      const valid = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+      const asUtc = formatPartsUtcMs(valid, tz.trim());
+      if (!Number.isFinite(asUtc)) return fallback;
+      // Round to nearest minute to avoid sub-second drift in historical LMT offsets
+      return Math.round((asUtc - valid.getTime()) / 60000) / 60;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function parseCalendarDateTime(dateStr, timeStr = '12:00') {
+    const m = typeof dateStr === 'string' && dateStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const rawDay = Number(m[3]);
+    if (month < 1 || month > 12 || rawDay < 1 || rawDay > 31) return null;
+    const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const day = Math.min(rawDay, maxDay);
+    const tm = typeof timeStr === 'string' && timeStr.trim().match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
+    const hour = tm ? Math.min(23, Math.max(0, Number(tm[1]))) : 12;
+    const minute = tm ? Math.min(59, Math.max(0, Number(tm[2]))) : 0;
+    const second = tm && tm[3] ? Math.min(59, Math.max(0, Number(tm[3]))) : 0;
+    return { year, month, day, hour, minute, second };
+  }
+
+  function resolveTimezoneOffsetHours(dateStr, timeStr = '12:00', tz = '', fallbackOffset = 8) {
+    const fallback = Number.isFinite(Number(fallbackOffset)) ? Number(fallbackOffset) : 0;
+    if (!tz || typeof tz !== 'string' || !tz.trim()) return fallback;
+    const parsed = parseCalendarDateTime(dateStr, timeStr);
+    if (!parsed) return offsetAtInstant(new Date(), tz, fallback);
+    try {
+      const cleanTz = tz.trim();
+      const guessUtc = Date.UTC(parsed.year, parsed.month - 1, parsed.day, parsed.hour, parsed.minute, parsed.second);
+      const offset1 = formatPartsUtcMs(new Date(guessUtc), cleanTz) - guessUtc;
+      const utc1 = guessUtc - offset1;
+      const offset2 = formatPartsUtcMs(new Date(utc1), cleanTz) - utc1;
+      if (!Number.isFinite(offset2)) return fallback;
+      return Math.round(offset2 / 60000) / 60;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function toUTCDate({ dateStr, timeStr = '12:00', tzOffset = 8, tz = '' } = {}) {
     if (dateStr instanceof Date && Number.isFinite(dateStr.getTime())) {
       return new Date(dateStr.getTime());
     }
-    const m = typeof dateStr === 'string' && dateStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (!m) return new Date();
-    const year = Number(m[1]);
-    const month = Number(m[2]);
-    const day = Number(m[3]);
-    const tm = typeof timeStr === 'string' && timeStr.trim().match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
-    const hour = tm ? Number(tm[1]) : 12;
-    const minute = tm ? Number(tm[2]) : 0;
-    const second = tm && tm[3] ? Number(tm[3]) : 0;
-    const tzHours = Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : 0;
-    const utcMs = Date.UTC(year, month - 1, day, hour, minute, second) - Math.round(tzHours * 3600000);
+    const parsed = parseCalendarDateTime(dateStr, timeStr);
+    if (!parsed) return new Date();
+    const tzHours = tz ? resolveTimezoneOffsetHours(dateStr, timeStr, tz, tzOffset) : (Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : 0);
+    const utcMs = Date.UTC(parsed.year, parsed.month - 1, parsed.day, parsed.hour, parsed.minute, parsed.second) - Math.round(tzHours * 3600000);
     const result = new Date(utcMs);
     return Number.isFinite(result.getTime()) ? result : new Date();
   }
@@ -309,12 +369,14 @@
     lat = 39.9042,
     lon = 116.4074,
     tzOffset = 8,
+    tz = '',
     label = '北京',
     mode = 'transit',
     persona = 'classic',
     id
   } = {}) {
     const validDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+    const effectiveOffset = tz ? offsetAtInstant(validDate, tz, tzOffset) : (Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : 8);
     const angles = computeAngles(validDate, lat, lon);
     const planets = computePlanets(validDate, angles.ascSignIndex);
     const moon = computeMoonState(validDate);
@@ -348,9 +410,9 @@
       id: id || `obs_${validDate.getTime()}_${Math.random().toString(16).slice(2, 8)}`,
       timestamp: validDate.getTime(),
       dateISO: validDate.toISOString(),
-      dateLabel: formatLocalDateTime(validDate, tzOffset),
+      dateLabel: formatLocalDateTime(validDate, effectiveOffset),
       mode,
-      location: { lat: Number(lat), lon: Number(lon), tzOffset: Number(tzOffset), label: String(label || '观星点') },
+      location: { lat: Number(lat), lon: Number(lon), tzOffset: Number(effectiveOffset), tz: tz || '', label: String(label || '观星点') },
       angles,
       houses,
       planets,
@@ -378,6 +440,7 @@
       lat: natalLocation.lat,
       lon: natalLocation.lon,
       tzOffset: natalLocation.tzOffset,
+      tz: natalLocation.tz || '',
       label: natalLocation.label || '本命坐标',
       mode: 'natal',
       persona
@@ -387,6 +450,7 @@
       lat: transitLocation.lat,
       lon: transitLocation.lon,
       tzOffset: transitLocation.tzOffset,
+      tz: transitLocation.tz || '',
       label: transitLocation.label || '流日坐标',
       mode: 'transit',
       persona
@@ -442,7 +506,8 @@
       cityName: '北京',
       lat: 39.9042,
       lon: 116.4074,
-      tzOffset: 8
+      tzOffset: 8,
+      tz: 'Asia/Shanghai'
     };
   }
 
@@ -543,6 +608,7 @@
     signedAngleDelta,
     shortestAngleDiff,
     formatDegreeInSign,
+    resolveTimezoneOffsetHours,
     toUTCDate,
     formatLocalDateTime,
     computeAngles,

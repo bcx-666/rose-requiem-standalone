@@ -1,8 +1,20 @@
-/* Current study shell only; legacy prototype selectors removed. */
-:root { --zh-voice: "Study WenKai", "KaiTi", "STKaiti", serif; --zh-reading: "Study Song", "Noto Serif SC", "SimSun", serif; --serif: "Study Cormorant", "Study Lining Numerals", var(--zh-voice); --ui: "Study Raleway", "Study Lining Numerals", var(--zh-voice); --reading: "Study Cormorant", "Study Lining Numerals", var(--zh-reading); --type-section: 21px; --type-nav: 17px; --type-title: 16px; --type-prose: 17px; --type-body: 16px; --type-action: 14px; --type-meta: 13px; }
+/* Unified CJK + Classical Serif typography scale. */
+:root {
+  --zh-voice: "Study WenKai", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  --zh-reading: "Study Song", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --serif: "Study Cormorant", Georgia, var(--zh-voice);
+  --ui: "Study Raleway", var(--zh-voice);
+  --reading: "Study Cormorant", Georgia, var(--zh-reading);
+  --type-section: 21px;
+  --type-nav: 17px;
+  --type-title: 16px;
+  --type-prose: 17px;
+  --type-body: 16px;
+  --type-action: 14px;
+  --type-meta: 13px;
+}
 html, body { font-variant-numeric: lining-nums tabular-nums; }
-html { font-synthesis: none; }
+html { font-synthesis: weight; }
 body { font-size: 15px; }
 h1 { text-wrap: balance; }
 .text-link { font-size: var(--type-action); }
-.preview-footer { font-size: var(--type-meta); line-height: 1.8; }

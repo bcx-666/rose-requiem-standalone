@@ -183,17 +183,18 @@
 .tea-pairing::after {
   content: "";
   display: block;
-  width: min(100%, 250px);
-  height: 16px;
+  width: min(100%, 240px);
+  height: 24px;
   margin-top: 5px;
-  background: url("../assets/room/ui/ui_divider_ornament.webp") left center / 100% 100% no-repeat;
+  background: url("../assets/room/ui/ui_divider_ornament.webp") left center / contain no-repeat;
 }
 .tea-service-actions { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .tea-service-actions .tea-text-button {
+  min-height: 36px;
   border: solid transparent;
-  border-width: 0 15px;
-  border-image: url("../assets/room/ui/ui_button_plate.webp") 0 176 fill / 0 15px stretch;
-  padding: 5px 5px;
+  border-width: 0 30px;
+  border-image: url("../assets/room/ui/ui_button_plate.webp") 0 176 fill / 0 30px stretch;
+  padding: 5px 6px;
   background: transparent;
 }
 .tea-service-actions .tea-text-button:is(:hover, :focus-visible) {

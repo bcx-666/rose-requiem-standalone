@@ -107,7 +107,7 @@
     const a=i*Math.PI/30, r=i%5?166:162;
     marks += `<path d="M${Math.sin(a)*r} ${-Math.cos(a)*r}L${Math.sin(a)*169} ${-Math.cos(a)*169}" stroke="#c8a068" stroke-width="${i%5?1:1.9}" opacity="${i%5?.48:.86}"/>`;
   }
-  ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((n,i)=>{
+  ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI'].forEach((n,i)=>{
     const a=i*Math.PI/6;
     marks += `<text x="${Math.sin(a)*145}" y="${-Math.cos(a)*145+9}" text-anchor="middle" fill="#d4af7a" font-family="Study Cormorant,Georgia,serif" font-size="28">${n}</text>`;
   });
@@ -143,19 +143,34 @@
   const gears = Array.from(svg.querySelectorAll('[data-desk-gear]'));
   const shadow = svg.querySelector('#desk-page-shadow');
   const timeline = new DeskTimeline();
-  const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   let ready = false, active = false, inViewport = true, layoutDirty = true, mesh = null;
-  let lastClockSecond = -1, lastReducedMinute = -1, clockParts = null, wasReduced = false;
+  let lastClockSecond = -1, lastReducedMinute = -1, clockParts = { hour: 0, minute: 0, second: 0 }, wasReduced = false;
   let measuredFrames = 0, measuredCost = 0, measuredAt = 0;
-  const clean = new Image(); clean.decoding = 'async'; clean.src = cleanUrl;
+  let cleanLoading = false;
+  const clean = new Image(); clean.decoding = 'async';
+
+  function ensureBookMesh(reduced) {
+    if (cleanLoading || mesh || reduced || !active) return;
+    cleanLoading = true;
+    clean.src = cleanUrl;
+    clean.decode().then(() => {
+      try {
+        mesh = prepareMesh(clean);
+        stage.dataset.bookReady = String(Boolean(mesh));
+        layoutDirty = true;
+      } catch {
+        stage.dataset.bookReady = 'false';
+      }
+    }).catch(() => { cleanLoading = false; });
+  }
 
   function prepareMesh(image) {
     const canvas = document.createElement('canvas'); canvas.className = 'desk-page-canvas';
-    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: false, preserveDrawingBuffer: false });
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, preserveDrawingBuffer: false });
     if (!gl) return null;
-    const vertex = `attribute vec2 aPosition; attribute vec2 aFront; attribute vec2 aBack; attribute float aShade;
+    const vertex = `attribute vec3 aPosition; attribute vec2 aFront; attribute vec2 aBack; attribute float aShade;
       varying vec2 vFront; varying vec2 vBack; varying float vShade;
-      void main(){gl_Position=vec4(aPosition.x/1920.0-1.0,1.0-aPosition.y/1080.0,0.0,1.0);vFront=aFront;vBack=aBack;vShade=aShade;}`;
+      void main(){gl_Position=vec4(aPosition.x/1920.0-1.0,1.0-aPosition.y/1080.0,aPosition.z,1.0);vFront=aFront;vBack=aBack;vShade=aShade;}`;
     const fragment = `precision mediump float; uniform sampler2D uPaper; uniform float uOpacity;
       varying vec2 vFront; varying vec2 vBack; varying float vShade;
       void main(){vec2 uv=gl_FrontFacing?vFront:vBack;vec4 paper=texture2D(uPaper,uv);gl_FragColor=vec4(paper.rgb*vShade*uOpacity,uOpacity);}`;
@@ -164,20 +179,21 @@
     gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return null;
     gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(program);
-    const nx=32,ny=18, vertices=new Float32Array((nx+1)*(ny+1)*7), indices=[];
+    const nx=32,ny=18, vertices=new Float32Array((nx+1)*(ny+1)*8), indices=[];
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const a=y*(nx+1)+x,b=a+1,c=a+nx+1,d=c+1;indices.push(a,b,c,b,d,c);}
     const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices.byteLength,gl.DYNAMIC_DRAW);
     const index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-    for(const [name,size,offset] of [['aPosition',2,0],['aFront',2,8],['aBack',2,16],['aShade',1,24]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,offset);}
+    for(const [name,size,offset] of [['aPosition',3,0],['aFront',2,12],['aBack',2,20],['aShade',1,28]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,offset);}
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);
     const opacity=gl.getUniformLocation(program,'uOpacity');
     stage.append(canvas);
-    canvas.addEventListener('webglcontextlost', event=>{event.preventDefault();stage.dataset.bookReady='false';mesh=null;});
+    canvas.addEventListener('webglcontextlost', event=>{event.preventDefault();stage.dataset.bookReady='false';mesh=null;cleanLoading=false;});
     return {canvas, resize(scale){const dpr=Math.min(devicePixelRatio||1,1.75);const w=Math.max(1,Math.min(4096,Math.ceil(WIDTH*scale*dpr)));canvas.width=w;canvas.height=Math.ceil(w*HEIGHT/WIDTH);gl.viewport(0,0,canvas.width,canvas.height);},
-      draw(state){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!state.active||state.opacity<=0)return;
-        let k=0;for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){const u=x/nx,v=y/ny,p=turnedPoint(u,v,state.turn),front=paperPoint(u,v),reverse=paperPoint(u,v,true);vertices[k++]=p[0];vertices[k++]=p[1];vertices[k++]=front[0]/WIDTH;vertices[k++]=front[1]/HEIGHT;vertices[k++]=reverse[0]/WIDTH;vertices[k++]=reverse[1]/HEIGHT;vertices[k++]=p[2];}
+      draw(state){gl.clearColor(0,0,0,0);gl.clearDepth(1.0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!state.active||state.opacity<=0)return;
+        let k=0;for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){const u=x/nx,v=y/ny,p=turnedPoint(u,v,state.turn),front=paperPoint(u,v),reverse=paperPoint(u,v,true);const liftNorm=clamp((paperPoint(u,v)[1]-p[1])/620,0,1);vertices[k++]=p[0];vertices[k++]=p[1];vertices[k++]=0.5-liftNorm*0.45-v*0.02;vertices[k++]=front[0]/WIDTH;vertices[k++]=front[1]/HEIGHT;vertices[k++]=reverse[0]/WIDTH;vertices[k++]=reverse[1]/HEIGHT;vertices[k++]=p[2];}
         gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices);gl.uniform1f(opacity,state.opacity);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
       }
     };
@@ -186,10 +202,14 @@
   function layout() {
     const box=host.getBoundingClientRect(), img=photo.getBoundingClientRect();
     if(!img.width||!img.height)return;
-    const fit=getComputedStyle(photo).objectFit;
+    const style=getComputedStyle(photo);
+    const fit=style.objectFit;
+    const pos=(style.objectPosition||'50% 50%').split(/\s+/);
+    const px=(parseFloat(pos[0])||50)/100;
+    const py=(parseFloat(pos[1])||50)/100;
     const scale=fit==='contain'?Math.min(img.width/WIDTH,img.height/HEIGHT):Math.max(img.width/WIDTH,img.height/HEIGHT);
-    const x=img.left-box.left+(img.width-WIDTH*scale)/2, y=img.top-box.top+(img.height-HEIGHT*scale)/2;
-    stage.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+    const x=img.left-box.left+(img.width-WIDTH*scale)*px, y=img.top-box.top+(img.height-HEIGHT*scale)*py;
+    stage.style.transform=`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${scale.toFixed(6)})`;
     if(mesh)mesh.resize(scale);
     layoutDirty=false;
   }
@@ -206,17 +226,22 @@
     shadow.setAttribute('opacity',String((.065+.11*Math.sin(Math.PI*state.turn))*state.opacity));
   }
 
-  function setActive(value) { active=value;if(!value)timeline.suspend();else layoutDirty=true; }
+  function setActive(value) { active=value;if(!value)timeline.suspend();else{layoutDirty=true;ensureBookMesh(wasReduced);} }
   function update(stamp, epoch, {active:visible,reduced=false}={}) {
     const started = performance.now();
     if(active!==visible)setActive(visible);
+    if(active&&!reduced)ensureBookMesh(reduced);
     const running=ready&&active&&inViewport&&!document.hidden&&!reduced;
     const state=timeline.update(stamp,running);
     if(!ready||!active||!inViewport||document.hidden)return;
     if(layoutDirty)layout();
     stage.dataset.reduced=String(reduced);
     const second=Math.floor(epoch/1000),minute=Math.floor(epoch/60000);
-    if(second!==lastClockSecond){clockParts=Object.fromEntries(formatter.formatToParts(new Date(epoch)).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));lastClockSecond=second;}
+    if(second!==lastClockSecond){
+      const now=new Date(epoch);
+      clockParts={hour:now.getHours(),minute:now.getMinutes(),second:now.getSeconds()};
+      lastClockSecond=second;
+    }
     if(!reduced||minute!==lastReducedMinute||reduced!==wasReduced){
       const a=clockAngles(clockParts.hour,clockParts.minute,clockParts.second,epoch%1000,reduced);
       for(const key of ['hour','minute','second'])hands[key].setAttribute('transform',`rotate(${a[key].toFixed(3)})`);
@@ -231,10 +256,10 @@
   }
 
   const observer=new ResizeObserver(()=>{layoutDirty=true;});observer.observe(host);observer.observe(photo);
+  window.addEventListener('resize',()=>{layoutDirty=true;},{passive:true});
   new IntersectionObserver(entries=>{inViewport=entries[0].isIntersecting;if(!inViewport)timeline.suspend();}).observe(host);
   document.addEventListener('visibilitychange',()=>timeline.suspend());
   window.addEventListener('pagehide',()=>timeline.suspend());
   photo.decode().then(()=>{ready=true;stage.dataset.ready='true';layoutDirty=true;}).catch(()=>{});
-  clean.decode().then(()=>{try{mesh=prepareMesh(clean);stage.dataset.bookReady=String(Boolean(mesh));layoutDirty=true;}catch{stage.dataset.bookReady='false';}}).catch(()=>{});
   window.PaperDeskMotion={update,setActive,suspend:()=>timeline.suspend()};
 })();

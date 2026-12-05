@@ -2,7 +2,7 @@
   'use strict';
 
   const art = 'assets/room/props/wave2/';
-  const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
+  const serif = '"Study Song", "Songti SC", SimSun, serif';
 
   // Group by the flower printed on each fortune, independently of its date.
   const families = {
@@ -27,12 +27,20 @@
     return {cards, count: new Set(cards.map(card => card.title)).size};
   }
 
+  const KINSOKU_HEAD = /^[，。！？；：、）》」』”’,.!?;:)]/u;
   function wrapLines(text, maxWidth, measure) {
     const lines = [];
     for (const paragraph of text.split('\n')) {
       let line = '';
       for (const letter of paragraph) {
         if (line && measure(line + letter) > maxWidth) {
+          if (KINSOKU_HEAD.test(letter) && [...line].length > 1) {
+            const chars = [...line];
+            const tail = chars.pop();
+            lines.push(chars.join(''));
+            line = tail + letter;
+            continue;
+          }
           lines.push(line);
           line = '';
         }
@@ -53,20 +61,20 @@
       ctx.fillStyle = color;
       ctx.fillText(text, 384, y, 552);
     }
-    function passage(text, y, size, color) {
+    function passage(text, y, size, color, lineRatio = 1.54) {
       ctx.font = size + 'px ' + serif;
       for (const part of wrapLines(text, 548, value => ctx.measureText(value).width)) {
         line(part, y, size, color);
-        y += size * 1.65;
+        y += size * lineRatio;
       }
       return y;
     }
     line(card.date, 162, 29, '#694732');
-    line('《' + card.title + '》', 456, 50, '#502034', 600);
-    line(card.emblem, 533, 29, '#7b3b45');
-    const afterVerse = passage(card.text, 646, 36, '#3f2920');
-    passage(card.blessing, afterVerse + 42, 33, '#642e3a');
-    line('Rose Requiem', 971, 24, '#80594b');
+    line('《' + card.title + '》', 452, 48, '#502034', 600);
+    line(card.emblem, 524, 28, '#7b3b45');
+    const afterVerse = passage(card.text, 608, 33, '#3f2920', 1.52);
+    passage(card.blessing, Math.min(afterVerse + 26, 838), 30, '#642e3a', 1.48);
+    line('Rose Requiem', 958, 24, '#80594b');
   }
 
   function loadImage(file) {
@@ -79,8 +87,13 @@
   }
 
   async function exportFortuneCardPNG(card, signal) {
+    const fontWarmup = Promise.all([
+      document.fonts?.load?.('400 33px ' + serif),
+      document.fonts?.load?.('600 48px ' + serif),
+      document.fonts?.ready
+    ]).catch(() => {});
     const [frame, stamp] = await Promise.all([loadImage('fortune_card_front_frame.webp'),
-      loadImage(emblemFor(card)), document.fonts?.ready]);
+      loadImage(emblemFor(card)), fontWarmup]);
     if (signal?.aborted) return;
     const canvas = document.createElement('canvas');
     canvas.width = 768;
@@ -168,9 +181,9 @@
       return save;
     }
 
-    function reveal(picked) {
+    function reveal(picked, slotIndex = 0) {
       if (mat.dataset.revealed === 'true') return;
-      const card = data.drawFortune();
+      const card = data.drawFortune(new Date(), undefined, slotIndex);
       audio?.pageTurn();
       picked.querySelector('.fortune-turn').append(face(card));
       for (const other of mat.querySelectorAll('.fortune-slot')) {
@@ -197,7 +210,7 @@
         return;
       }
       for (const [i, pos] of fan.entries()) {
-        const slot = button('', 'fortune-slot', () => reveal(slot));
+        const slot = button('', 'fortune-slot', () => reveal(slot, i));
         slot.setAttribute('aria-label', '抽取第' + (i + 1) + '张玫瑰签');
         slot.style.setProperty('--angle', pos.angle + 'deg');
         slot.style.setProperty('--x', pos.x + '%');

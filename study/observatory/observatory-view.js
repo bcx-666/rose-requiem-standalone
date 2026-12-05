@@ -17,6 +17,8 @@
   let playRafId = null;
   let lastPlayFrameMs = 0;
   let lastPanelSyncMs = 0;
+  let natalCacheKey = '';
+  let natalCacheChart = null;
 
   const INSTRUMENTS = [
     { id: 'astrolabe', zhName: '黄铜星盘', enName: 'Astrolabe' },
@@ -99,14 +101,34 @@
     return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
   }
 
-  function computeCurrentState() {
-    const { engine } = getModules();
+  function resolveProfileTz(profile, data) {
+    if (!profile) return '';
+    if (typeof profile.tz === 'string') return profile.tz;
+    const city = data?.CITIES?.find?.(c => c.id === profile.cityId);
+    return city?.tz || '';
+  }
+
+  function computeCurrentState({ persistSnapshot = true } = {}) {
+    const { data, engine } = getModules();
     if (!engine) return;
     if (!state.profile) state.profile = engine.loadProfile();
 
     const p = state.profile;
-    const transitLoc = { lat: p.lat, lon: p.lon, tzOffset: p.tzOffset, label: p.cityName || '观星点' };
-    const natalDate = engine.toUTCDate({ dateStr: p.dateStr, timeStr: p.timeStr, tzOffset: p.tzOffset });
+    const profileTz = resolveProfileTz(p, data);
+    const transitLoc = { lat: p.lat, lon: p.lon, tzOffset: p.tzOffset, tz: profileTz, label: p.cityName || '观星点' };
+    const natalDate = engine.toUTCDate({ dateStr: p.dateStr, timeStr: p.timeStr, tzOffset: p.tzOffset, tz: profileTz });
+
+    const nextNatalKey = `${natalDate.getTime()}|${p.lat}|${p.lon}|${p.tzOffset}|${profileTz}|${p.label || ''}|${p.cityName || ''}|${state.persona}`;
+    if (natalCacheKey !== nextNatalKey || !natalCacheChart) {
+      natalCacheChart = engine.computeChart({
+        date: natalDate,
+        ...transitLoc,
+        label: `${p.label || '本命'} · ${p.cityName}`,
+        mode: 'natal',
+        persona: state.persona
+      });
+      natalCacheKey = nextNatalKey;
+    }
 
     if (state.mode === 'transit') {
       state.transitChart = engine.computeChart({
@@ -119,46 +141,36 @@
       state.natalChart = null;
       state.crossAspects = [];
     } else if (state.mode === 'natal') {
-      state.natalChart = engine.computeChart({
-        date: natalDate,
-        ...transitLoc,
-        label: `${p.label || '本命'} · ${p.cityName}`,
-        mode: 'natal',
-        persona: state.persona
-      });
+      state.natalChart = natalCacheChart;
       state.chart = state.natalChart;
       state.transitChart = null;
       state.crossAspects = [];
     } else {
-      const bi = engine.computeBiWheel({
-        natalDate,
-        natalLocation: { ...transitLoc, label: `${p.label || '本命'} · ${p.cityName}` },
-        transitDate: state.transitDate,
-        transitLocation: transitLoc,
+      state.natalChart = natalCacheChart;
+      state.transitChart = engine.computeChart({
+        date: state.transitDate,
+        ...transitLoc,
+        mode: 'transit',
         persona: state.persona
       });
-      state.natalChart = bi.natal;
-      state.transitChart = bi.transit;
-      state.crossAspects = bi.crossAspects;
+      state.crossAspects = engine.computeAspects(state.transitChart.planets, state.natalChart.planets, { cross: true, orbScale: 0.72 });
+      const epigramChart = { ...state.transitChart, aspects: state.crossAspects.length ? state.crossAspects : state.transitChart.aspects };
+      const biEpigram = engine.synthesizeChartSummary(epigramChart, { persona: state.persona, crossAspects: state.crossAspects }).epigram;
       state.chart = {
-        ...bi.transit,
+        ...state.transitChart,
         mode: 'biwheel',
-        epigram: bi.epigram,
-        bigThree: bi.natal.bigThree
+        aspects: state.crossAspects.length ? state.crossAspects : state.transitChart.aspects,
+        epigram: biEpigram || state.transitChart.epigram,
+        bigThree: state.natalChart.bigThree
       };
     }
 
-    engine.writeManorSnapshot(state.chart);
-    // Keep natal Big Three synced on profile for cross-site memory
-    const natalSummary = state.natalChart || engine.computeChart({
-      date: natalDate,
-      ...transitLoc,
-      mode: 'natal',
-      persona: state.persona
-    });
-    if (natalSummary?.bigThree && state.profile.bigThree !== natalSummary.bigThree) {
-      state.profile.bigThree = natalSummary.bigThree;
-      engine.saveProfile(state.profile);
+    if (persistSnapshot) {
+      engine.writeManorSnapshot(state.chart);
+      if (natalCacheChart?.bigThree && state.profile.bigThree !== natalCacheChart.bigThree) {
+        state.profile.bigThree = natalCacheChart.bigThree;
+        engine.saveProfile(state.profile);
+      }
     }
   }
 
@@ -486,13 +498,37 @@
       customOpt.textContent = '自定义经纬度';
       citySelect.append(customOpt);
 
+      const birthDateInput = stage.querySelector('#obs-birth-date');
+      const birthTimeInput = stage.querySelector('#obs-birth-time');
+      const birthTzInput = stage.querySelector('#obs-birth-tz');
+      const refreshBirthTzPreview = () => {
+        const chosen = data.CITIES.find(c => c.id === citySelect.value);
+        const tzName = birthTzInput.dataset.tz ?? chosen?.tz ?? '';
+        if (tzName && engine.resolveTimezoneOffsetHours) {
+          birthTzInput.value = String(engine.resolveTimezoneOffsetHours(
+            birthDateInput.value,
+            birthTimeInput.value,
+            tzName,
+            chosen?.tzOffset ?? 8
+          ));
+        }
+      };
+
       citySelect.addEventListener('change', () => {
         const chosen = data.CITIES.find(c => c.id === citySelect.value);
         if (chosen) {
           stage.querySelector('#obs-birth-lat').value = String(chosen.lat);
           stage.querySelector('#obs-birth-lon').value = String(chosen.lon);
-          stage.querySelector('#obs-birth-tz').value = String(chosen.tzOffset);
+          birthTzInput.dataset.tz = chosen.tz || '';
+          refreshBirthTzPreview();
+        } else {
+          birthTzInput.dataset.tz = '';
         }
+      });
+      birthDateInput.addEventListener('change', refreshBirthTzPreview);
+      birthTimeInput.addEventListener('change', refreshBirthTzPreview);
+      birthTzInput.addEventListener('input', () => {
+        birthTzInput.dataset.tz = '';
       });
 
       stage.querySelector('#obs-birth-toggle').addEventListener('click', () => {
@@ -504,15 +540,22 @@
         ev.preventDefault();
         const cityId = citySelect.value;
         const chosen = data.CITIES.find(c => c.id === cityId);
+        const tzName = typeof birthTzInput.dataset.tz === 'string' ? birthTzInput.dataset.tz : (chosen?.tz || '');
+        const dateStr = birthDateInput.value;
+        const timeStr = birthTimeInput.value;
+        const rawTzOffset = Number(birthTzInput.value);
         const saved = engine.saveProfile({
           label: stage.querySelector('#obs-birth-label').value.trim() || '我的本命盘',
-          dateStr: stage.querySelector('#obs-birth-date').value,
-          timeStr: stage.querySelector('#obs-birth-time').value,
+          dateStr,
+          timeStr,
           cityId,
           cityName: chosen ? chosen.name : '自定坐标',
           lat: Number(stage.querySelector('#obs-birth-lat').value),
           lon: Number(stage.querySelector('#obs-birth-lon').value),
-          tzOffset: Number(stage.querySelector('#obs-birth-tz').value)
+          tzOffset: tzName && engine.resolveTimezoneOffsetHours
+            ? engine.resolveTimezoneOffsetHours(dateStr, timeStr, tzName, rawTzOffset)
+            : rawTzOffset,
+          tz: tzName
         });
         state.profile = saved;
         state.birthDrawerOpen = false;
@@ -544,8 +587,16 @@
         }
       }
 
+      function syncModeTabs() {
+        stage.querySelectorAll('.obs-mode-crest').forEach(btn => {
+          const isCurrent = btn.dataset.mode === state.mode;
+          btn.setAttribute('aria-selected', String(isCurrent));
+          btn.classList.toggle('is-active', isCurrent);
+        });
+      }
+
       function renderLightweightTick() {
-        computeCurrentState();
+        computeCurrentState({ persistSnapshot: false });
         const activeChart = state.chart;
         stage.querySelector('#obs-epigram-text').textContent = activeChart?.epigram ? `「${activeChart.epigram}」` : '';
         stage.querySelector('#obs-date-readout').textContent = `${activeChart?.dateLabel || ''} · ${activeChart?.location?.label || ''}`;
@@ -557,11 +608,15 @@
         stopPlayback();
         const offsetDays = Number(timeSlider.value) || 0;
         state.transitDate = new Date(state.anchorDate.getTime() + offsetDays * 86400000);
-        if (state.mode === 'natal') state.mode = 'transit';
+        if (state.mode === 'natal') {
+          state.mode = 'transit';
+          syncModeTabs();
+        }
         renderLightweightTick();
       });
 
       timeSlider?.addEventListener('change', () => {
+        computeCurrentState({ persistSnapshot: true });
         refreshAll(helpers?.showToast);
       });
 
@@ -573,10 +628,14 @@
       playToggleBtn?.addEventListener('click', () => {
         if (state.isPlaying) {
           stopPlayback();
+          computeCurrentState({ persistSnapshot: true });
           refreshAll(helpers?.showToast);
           return;
         }
-        if (state.mode === 'natal') state.mode = 'transit';
+        if (state.mode === 'natal') {
+          state.mode = 'transit';
+          syncModeTabs();
+        }
         state.isPlaying = true;
         playToggleBtn.classList.add('is-playing');
         playToggleBtn.setAttribute('aria-pressed', 'true');
@@ -727,7 +786,12 @@
       stage.querySelector('#obs-birth-city').value = state.profile.cityId || 'beijing';
       stage.querySelector('#obs-birth-lat').value = String(state.profile.lat);
       stage.querySelector('#obs-birth-lon').value = String(state.profile.lon);
-      stage.querySelector('#obs-birth-tz').value = String(state.profile.tzOffset);
+      const tzEl = stage.querySelector('#obs-birth-tz');
+      const profileTz = resolveProfileTz(state.profile, data);
+      tzEl.dataset.tz = profileTz;
+      tzEl.value = profileTz && engine.resolveTimezoneOffsetHours
+        ? String(engine.resolveTimezoneOffsetHours(state.profile.dateStr, state.profile.timeStr, profileTz, state.profile.tzOffset))
+        : String(state.profile.tzOffset);
     }
 
     function syncPanelTabs() {
@@ -1055,6 +1119,9 @@
           askBtn.addEventListener('click', ev => {
             ev.stopPropagation();
             wheelController?.highlightAspect(asp.a, asp.b);
+            if (state.instrument !== 'astrolabe') {
+              getActiveInstrumentController()?.focusPlanet?.(asp.a, state.mode === 'biwheel' ? 'transit' : 'primary');
+            }
             state.focusTarget = { kind: 'aspect', aspect: asp };
             state.activeTab = 'ai';
             syncPanelTabs();
@@ -1062,6 +1129,9 @@
           });
           card.addEventListener('click', () => {
             wheelController?.highlightAspect(asp.a, asp.b);
+            if (state.instrument !== 'astrolabe') {
+              getActiveInstrumentController()?.focusPlanet?.(asp.a, state.mode === 'biwheel' ? 'transit' : 'primary');
+            }
             state.focusTarget = { kind: 'aspect', aspect: asp };
             renderEphemerisTabFocus();
           });
@@ -1182,6 +1252,7 @@
           card.append(el('h4', '', title), el('p', '', text));
           const btn = el('button', 'obs-mini-link', `沿「${kind === 'classic' ? '古典玫瑰' : '午夜荆棘'}」深问`);
           btn.type = 'button';
+          btn.disabled = state.isStreaming;
           btn.addEventListener('click', () => {
             if (atmosphere && state.persona !== kind) {
               state.persona = atmosphere.setPersona(kind);
@@ -1294,6 +1365,7 @@
               tokenLimit: 900,
               signal: ctrl.signal,
               onDelta: (_, full) => {
+                if (activeRequest !== ctrl || ctrl.signal.aborted) return;
                 state.readingText = full;
                 const p = mountedContainer?.querySelector('.obs-ai-reading-text') || mountedContainer?.querySelector('.obs-ai-placeholder');
                 if (p) {
@@ -1302,6 +1374,7 @@
                 }
               }
             });
+            if (activeRequest !== ctrl || ctrl.signal.aborted) return;
             const parsed = manorAI.parseStageActions(raw);
             state.readingText = parsed.cleanText;
             applyStageActions(parsed.actions);
@@ -1315,6 +1388,7 @@
             await manorAI.streamOfflineText(off.text, {
               signal: ctrl.signal,
               onDelta: (_, full) => {
+                if (activeRequest !== ctrl || ctrl.signal.aborted) return;
                 state.readingText = full;
                 const p = mountedContainer?.querySelector('.obs-ai-reading-text') || mountedContainer?.querySelector('.obs-ai-placeholder');
                 if (p) {
@@ -1323,10 +1397,11 @@
                 }
               }
             });
+            if (activeRequest !== ctrl || ctrl.signal.aborted) return;
             applyStageActions(off.actions);
           }
         } catch (err) {
-          if (!ctrl.signal.aborted) {
+          if (activeRequest === ctrl && !ctrl.signal.aborted) {
             const off = manorAI?.offlineObservatoryReading?.({
               chart: state.chart,
               focusTarget: state.focusTarget,
@@ -1339,9 +1414,11 @@
             toastFn?.(err?.message ? `已切换离线星象直读（${err.message}）` : '已使用离线星象直读');
           }
         } finally {
-          if (activeRequest === ctrl) activeRequest = null;
-          state.isStreaming = false;
-          renderRightPanel(toastFn);
+          if (activeRequest === ctrl) {
+            activeRequest = null;
+            state.isStreaming = false;
+            renderRightPanel(toastFn);
+          }
         }
       }
 
@@ -1354,7 +1431,7 @@
 
         try {
           const { ctx, cfg } = await resolveContextAndConfig();
-          if (ctrl.signal.aborted) return;
+          if (activeRequest !== ctrl || ctrl.signal.aborted) return;
 
           if (cfg && manorAI) {
             const { systemPrompt, messages } = manorAI.buildDualCandlePrompt({
@@ -1373,6 +1450,7 @@
               tokenLimit: 950,
               signal: ctrl.signal
             });
+            if (activeRequest !== ctrl || ctrl.signal.aborted) return;
             const parsed = manorAI.parseDualCandleReply(raw);
             state.dualCandle = { roseText: parsed.roseText, thornText: parsed.thornText };
             applyStageActions(parsed.actions);
@@ -1386,7 +1464,7 @@
             applyStageActions(off.actions);
           }
         } catch (err) {
-          if (!ctrl.signal.aborted) {
+          if (activeRequest === ctrl && !ctrl.signal.aborted) {
             const off = manorAI?.offlineDualCandle?.({ chart: state.chart, focusTarget: state.focusTarget });
             if (off) {
               state.dualCandle = { roseText: off.roseText, thornText: off.thornText };
@@ -1395,9 +1473,11 @@
             toastFn?.('已点亮离线双烛对勘');
           }
         } finally {
-          if (activeRequest === ctrl) activeRequest = null;
-          state.isStreaming = false;
-          renderRightPanel(toastFn);
+          if (activeRequest === ctrl) {
+            activeRequest = null;
+            state.isStreaming = false;
+            renderRightPanel(toastFn);
+          }
         }
       }
 
@@ -1407,12 +1487,13 @@
         activeRequest = ctrl;
         state.isStreaming = true;
         const turn = { q: qText, a: '…' };
+        let receivedDelta = false;
         state.qaHistory.push(turn);
         renderRightPanel(toastFn);
 
         try {
           const { ctx, cfg } = await resolveContextAndConfig();
-          if (ctrl.signal.aborted) return;
+          if (activeRequest !== ctrl || ctrl.signal.aborted) return;
 
           if (cfg && manorAI) {
             const { systemPrompt, messages } = manorAI.buildObservatoryFollowupPrompt({
@@ -1433,12 +1514,15 @@
               tokenLimit: 800,
               signal: ctrl.signal,
               onDelta: (_, full) => {
+                if (activeRequest !== ctrl || ctrl.signal.aborted) return;
+                receivedDelta = true;
                 turn.a = full;
                 const nodes = mountedContainer?.querySelectorAll('.obs-qa-a');
                 const last = nodes?.[nodes.length - 1];
                 if (last) last.textContent = manorAI.stripStageMarkup(full);
               }
             });
+            if (activeRequest !== ctrl || ctrl.signal.aborted) return;
             const parsed = manorAI.parseStageActions(raw);
             turn.a = parsed.cleanText;
             applyStageActions(parsed.actions);
@@ -1453,16 +1537,19 @@
             await manorAI.streamOfflineText(off.text, {
               signal: ctrl.signal,
               onDelta: (_, full) => {
+                if (activeRequest !== ctrl || ctrl.signal.aborted) return;
+                receivedDelta = true;
                 turn.a = full;
                 const nodes = mountedContainer?.querySelectorAll('.obs-qa-a');
                 const last = nodes?.[nodes.length - 1];
                 if (last) last.textContent = full;
               }
             });
+            if (activeRequest !== ctrl || ctrl.signal.aborted) return;
             applyStageActions(off.actions);
           }
         } catch {
-          if (!ctrl.signal.aborted) {
+          if (activeRequest === ctrl && !ctrl.signal.aborted) {
             const off = manorAI?.offlineObservatoryFollowup?.({
               chart: state.chart,
               focusTarget: state.focusTarget,
@@ -1475,9 +1562,15 @@
             }
           }
         } finally {
-          if (activeRequest === ctrl) activeRequest = null;
-          state.isStreaming = false;
-          renderRightPanel(toastFn);
+          if (ctrl.signal.aborted && !receivedDelta) {
+            const idx = state.qaHistory.indexOf(turn);
+            if (idx >= 0) state.qaHistory.splice(idx, 1);
+          }
+          if (activeRequest === ctrl) {
+            activeRequest = null;
+            state.isStreaming = false;
+            renderRightPanel(toastFn);
+          }
         }
       }
 
@@ -1559,14 +1652,28 @@
         const restoreBtn = el('button', 'obs-mini-link', '召回此星图');
         restoreBtn.type = 'button';
         restoreBtn.addEventListener('click', () => {
+          stopPlayback();
+          abortOngoingRequest();
           state.mode = entry.mode || 'transit';
           state.transitDate = entry.dateISO ? new Date(entry.dateISO) : new Date();
-          if (entry.profile) state.profile = engine.saveProfile(entry.profile);
-          if (entry.readingExcerpt) state.readingText = entry.readingExcerpt;
+          state.anchorDate = new Date(state.transitDate.getTime());
+          state.focusTarget = null;
+          state.dualCandle = null;
+          state.qaHistory = [];
+          state.suggestions = [];
+          state.pendingShiftDays = null;
+          state.readingText = entry.readingExcerpt || '';
+          if (entry.persona === 'classic' || entry.persona === 'dark') {
+            state.persona = atmosphere ? atmosphere.setPersona(entry.persona) : entry.persona;
+          }
+          if (entry.profile) {
+            state.profile = { ...entry.profile };
+            natalCacheKey = '';
+          }
           computeCurrentState();
           refreshAll(toastFn);
           mountedContainer?.querySelector('#obs-archive-dialog')?.close();
-          toastFn?.('已召回所选星图');
+          toastFn?.('已回溯该档案快照（未覆盖你的本命档案）');
         });
         const delBtn = el('button', 'obs-mini-link is-danger', '移出卷宗');
         delBtn.type = 'button';

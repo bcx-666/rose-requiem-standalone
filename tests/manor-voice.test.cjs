@@ -532,3 +532,246 @@ test('feiyu-local provider validates without API key, checks /health, and speaks
     URL.revokeObjectURL = prevRevokeUrl;
   }
 });
+
+test('per-provider API key isolation prevents key leakage across providers and clearCredentials wipes all keys', async t => {
+  const prevStorage = globalThis.localStorage;
+  const prevAudio = globalThis.Audio;
+  const prevCreateUrl = URL.createObjectURL;
+  const prevRevokeUrl = URL.revokeObjectURL;
+  const storage = createMemoryStorage();
+  globalThis.localStorage = storage;
+
+  try {
+    voice.saveConfig({ provider: 'gemini-live', apiKey: 'AIza-gemini-only' });
+    assert.equal(voice.getConfig().apiKey, 'AIza-gemini-only');
+
+    // Switching to openai-realtime without passing apiKey must NOT copy Gemini key
+    const oaiCfg = voice.saveConfig({ provider: 'openai-realtime' });
+    assert.equal(oaiCfg.apiKey, '');
+    assert.equal(oaiCfg.apiKeys['gemini-live'], 'AIza-gemini-only');
+
+    // Switching back restores Gemini key
+    const restoredGemini = voice.saveConfig({ provider: 'gemini-live' });
+    assert.equal(restoredGemini.apiKey, 'AIza-gemini-only');
+
+    // Switching to feiyu-local keeps apiKey empty and never sends Authorization header during speakText
+    const feiyuCfg = voice.saveConfig({ provider: 'feiyu-local', voiceName: 'gentle' });
+    assert.equal(feiyuCfg.apiKey, '');
+
+    const observedHeaders = [];
+    t.mock.method(globalThis, 'fetch', async (_url, init) => {
+      observedHeaders.push(init?.headers || {});
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'audio/wav' },
+        arrayBuffer: async () => new Uint8Array([82, 73, 70, 70]).buffer,
+      };
+    });
+    URL.createObjectURL = () => 'blob:mock-feiyu-clean';
+    URL.revokeObjectURL = () => {};
+    globalThis.Audio = class MockAudio {
+      constructor() { this.volume = 1; }
+      play() {
+        queueMicrotask(() => { this.onplay?.(); this.onended?.(); });
+        return Promise.resolve();
+      }
+      pause() {}
+    };
+
+    await voice.speakText('窗外起风了。', { scope: 'sanctuary' });
+    assert.equal(observedHeaders.length, 1);
+    assert.equal(observedHeaders[0].Authorization, undefined);
+
+    const cleared = voice.clearCredentials();
+    assert.equal(cleared.apiKey, '');
+    assert.deepEqual(cleared.apiKeys, {});
+    assert.equal(voice.saveConfig({ provider: 'gemini-live' }).apiKey, '');
+  } finally {
+    voice.stopSpeaking();
+    globalThis.localStorage = prevStorage;
+    globalThis.Audio = prevAudio;
+    URL.createObjectURL = prevCreateUrl;
+    URL.revokeObjectURL = prevRevokeUrl;
+  }
+});
+
+test('model fetch sends Gemini key via header (not URL) and preserves proxy path prefixes', async t => {
+  const standalone = require(path.join(studyDir, 'standalone-views.js'));
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url: String(url), headers: init?.headers || {} });
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      return {
+        ok: true,
+        json: async () => ({
+          models: [
+            { name: 'models/gemini-4-hydrogen', displayName: 'Gemini 4 Hydrogen', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-3.8-live', displayName: 'Gemini 3.8 Live', supportedGenerationMethods: ['bidiGenerateContent'] },
+          ],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        data: [{ id: 'gpt-4o-realtime-preview' }, { id: 'gpt-4.1-mini' }],
+      }),
+    };
+  });
+
+  await standalone.fetchAvailableAIModels({ provider: 'gemini', apiKey: 'AIza-header-secret' });
+  await voice.fetchAvailableVoiceModels({ provider: 'gemini-live', apiKey: 'AIza-header-secret' });
+  assert.equal(calls[0].url, 'https://generativelanguage.googleapis.com/v1beta/models');
+  assert.equal(calls[0].headers['x-goog-api-key'], 'AIza-header-secret');
+  assert.equal(calls[1].url, 'https://generativelanguage.googleapis.com/v1beta/models');
+  assert.equal(calls[1].headers['x-goog-api-key'], 'AIza-header-secret');
+
+  await standalone.fetchAvailableAIModels({
+    provider: 'openai',
+    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    apiKey: 'sk-or-test',
+  });
+  await voice.fetchAvailableVoiceModels({
+    provider: 'openai-realtime',
+    endpoint: 'wss://gateway.example.com/proxy/v1/realtime',
+    apiKey: 'sk-proxy-test',
+  });
+  assert.equal(calls[2].url, 'https://openrouter.ai/api/v1/models');
+  assert.equal(calls[3].url, 'https://gateway.example.com/proxy/v1/models');
+});
+
+test('concurrent startMic calls coalesce and stopMic during pending getUserMedia stops returned tracks', async () => {
+  const prevStorage = globalThis.localStorage;
+  const prevWS = globalThis.WebSocket;
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const prevAC = globalThis.AudioContext;
+
+  const storage = createMemoryStorage();
+  globalThis.localStorage = storage;
+
+  const sockets = [];
+  class MockWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 1;
+      sockets.push(this);
+      queueMicrotask(() => this.onopen?.());
+    }
+    send() {}
+    close(code = 1000) {
+      this.readyState = 3;
+      this.onclose?.({ code });
+    }
+  }
+  globalThis.WebSocket = MockWebSocket;
+
+  let resolveStream = null;
+  let getUserMediaCount = 0;
+  let stoppedTracks = 0;
+  const mockTrack = { stop: () => { stoppedTracks++; } };
+  const mockStream = { getTracks: () => [mockTrack] };
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    writable: true,
+    value: {
+      mediaDevices: {
+        getUserMedia: () => {
+          getUserMediaCount++;
+          return new Promise(resolve => { resolveStream = resolve; });
+        },
+      },
+    },
+  });
+  globalThis.AudioContext = class MockAudioContext {
+    constructor() { this.sampleRate = 48000; this.destination = {}; }
+    createMediaStreamSource() { return { connect() {} }; }
+    createScriptProcessor() { return { connect() {}, disconnect() {} }; }
+    close() {}
+  };
+
+  try {
+    voice.saveConfig({ provider: 'gemini-live', apiKey: 'AIza-mic-test', model: 'gemini-3.8-live' });
+    const session = voice.createSession({ scope: 'theatre' });
+    const connP = session.connect();
+    await new Promise(r => setImmediate(r));
+    await sockets[0].onmessage({ data: JSON.stringify({ setupComplete: {} }) });
+    await connP;
+
+    // Concurrent startMic calls must coalesce to a single getUserMedia call
+    const p1 = session.startMic();
+    const p2 = session.startMic();
+    assert.equal(getUserMediaCount, 1);
+
+    // Calling stopMic while getUserMedia is still pending cancels startup and stops tracks upon resolve
+    session.stopMic();
+    resolveStream(mockStream);
+    const [r1, r2] = await Promise.all([p1, p2]);
+    assert.equal(r1, false);
+    assert.equal(r2, false);
+    assert.equal(stoppedTracks, 1);
+    assert.equal(session.getState().micActive, false);
+
+    session.destroy();
+  } finally {
+    globalThis.localStorage = prevStorage;
+    globalThis.WebSocket = prevWS;
+    if (prevNavDesc) Object.defineProperty(globalThis, 'navigator', prevNavDesc);
+    else delete globalThis.navigator;
+    globalThis.AudioContext = prevAC;
+  }
+});
+
+test('stale WebSocket onclose after reconnect does not tear down the active session', async () => {
+  const prevStorage = globalThis.localStorage;
+  const prevWS = globalThis.WebSocket;
+  const storage = createMemoryStorage();
+  globalThis.localStorage = storage;
+
+  const sockets = [];
+  class MockWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 1;
+      sockets.push(this);
+      queueMicrotask(() => this.onopen?.());
+    }
+    send() {}
+    close() {
+      // Deliberately defer onclose to simulate async close event firing after reconnect
+      this.readyState = 3;
+    }
+  }
+  globalThis.WebSocket = MockWebSocket;
+
+  try {
+    voice.saveConfig({ provider: 'gemini-live', apiKey: 'AIza-ws-race', model: 'gemini-3.8-live' });
+    const states = [];
+    const session = voice.createSession({
+      scope: 'theatre',
+      onStateChange: st => states.push(st),
+    });
+
+    const p1 = session.connect();
+    await new Promise(r => setImmediate(r));
+    await sockets[0].onmessage({ data: JSON.stringify({ setupComplete: {} }) });
+    await p1;
+
+    // Immediately reconnect; sockets[0] fires late onclose after sockets[1] connects
+    const p2 = session.connect();
+    await new Promise(r => setImmediate(r));
+    await sockets[1].onmessage({ data: JSON.stringify({ setupComplete: {} }) });
+    assert.equal(await p2, true);
+    assert.equal(session.getState().state, 'connected');
+
+    sockets[0].onclose?.({ code: 1006, reason: 'stale drop' });
+    assert.equal(session.getState().state, 'connected');
+    assert.equal(states.at(-1), 'connected');
+
+    session.destroy();
+  } finally {
+    globalThis.localStorage = prevStorage;
+    globalThis.WebSocket = prevWS;
+  }
+});

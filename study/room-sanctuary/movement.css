@@ -132,6 +132,11 @@
 }
 .rose-furniture-label.is-focus { color: #fff2d8; text-decoration: underline; text-decoration-color: #dab578; text-underline-offset: .2em; opacity: 1; transform: translate(var(--label-shift), -50%); }
 .rose-furniture-label.is-active, .rose-show-hints .rose-furniture-label { opacity: 1; transform: translate(var(--label-shift), -50%); }
+/* Stagger dense upper-right furniture labels when all hints are visible simultaneously */
+.rose-show-hints .rose-furniture-label[data-label-id="fireplace"] { margin-top: -34px; }
+.rose-show-hints .rose-furniture-label[data-label-id="fireside-chair"] { margin-top: 22px; }
+.rose-show-hints .rose-furniture-label[data-label-id="desk"] { margin-top: -28px; }
+.rose-show-hints .rose-furniture-label[data-label-id="bookshelf"] { margin-top: 18px; }
 .rose-furniture:focus-visible::before { opacity: 1; }
 @media (hover: hover) {
   .rose-furniture:hover::before { opacity: 1; }

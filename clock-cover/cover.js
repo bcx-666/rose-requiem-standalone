@@ -129,9 +129,6 @@
   const watchStage = document.getElementById('cover-watch-stage');
   const canvas = document.getElementById('paper-dust');
   const dust = canvas.getContext('2d');
-  const letterButton = document.getElementById('open-letter');
-  const letterNote = document.getElementById('letter-note');
-  const closeLetter = document.getElementById('close-letter');
   const clock = document.getElementById('clock-object');
   const clockFace = svg.querySelector('.clock-face');
   const crystalDome = svg.querySelector('.crystal-dome');
@@ -226,7 +223,9 @@
   function syncWatchStage() {
     if (!scene?.getBoundingClientRect || !coverPhoto?.getBoundingClientRect || !watchStage) return;
     let w = 0, h = 0, dx = 0, dy = 0;
-    if (parallaxLayer && scene.clientWidth && scene.clientHeight) {
+    if (parallaxLayer && parallaxLayer.clientWidth && parallaxLayer.clientHeight) {
+      w = parallaxLayer.clientWidth; h = parallaxLayer.clientHeight;
+    } else if (scene.clientWidth && scene.clientHeight) {
       w = scene.clientWidth; h = scene.clientHeight;
     } else {
       const box = scene.getBoundingClientRect();
@@ -248,7 +247,9 @@
   function resizeAtmosphere() {
     clearReflection();
     fieldWidth = innerWidth; fieldHeight = innerHeight;
-    canvas.width = fieldWidth; canvas.height = fieldHeight;
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+    canvas.width = Math.round(fieldWidth * dpr); canvas.height = Math.round(fieldHeight * dpr);
+    if (dust?.setTransform) dust.setTransform(dpr, 0, 0, dpr, 0, 0);
     dustColor = theme.dustColor;
     syncWatchStage();
     const count = fieldWidth < 760 ? 18 : 38;
@@ -267,7 +268,7 @@
   function paintReflection(dt) {
     let targetOpacity = 0, targetX = reflectionX, targetY = reflectionY;
     let targetDomeX = 0, targetDomeY = 0, targetParallaxX = 0, targetParallaxY = 0, nextHover = false;
-    if (pointerAvailable && finePointer.matches && (!letterNote || letterNote.hidden) && !leaving) {
+    if (pointerAvailable && finePointer.matches && !leaving) {
       if (fieldWidth && fieldHeight) {
         targetParallaxX = (mouseX / fieldWidth - .5) * 2;
         targetParallaxY = (mouseY / fieldHeight - .5) * 2;
@@ -360,31 +361,26 @@
         dust.fill();
         dust.restore();
       } else if (i % 5 === 0) {
-        dust.save();
+        dust.fillStyle = `rgba(${dustColor},${(alpha * .28).toFixed(3)})`;
+        dust.beginPath();
+        dust.arc(x, y, mote.size * 2.6, 0, Math.PI * 2);
+        dust.fill();
         dust.fillStyle = `rgba(${dustColor},${(alpha * 1.45).toFixed(3)})`;
-        dust.shadowColor = `rgba(${dustColor},.55)`;
-        dust.shadowBlur = 6;
         dust.beginPath();
         dust.arc(x, y, mote.size * 1.1, 0, Math.PI * 2);
         dust.fill();
-        dust.restore();
       } else {
         dust.strokeStyle = `rgba(${dustColor},${alpha})`; dust.lineWidth = mote.size * .65; dust.lineCap = 'round';
         dust.beginPath(); dust.moveTo(x - mote.size, y); dust.quadraticCurveTo(x, y - mote.size * .4, x + mote.size * .7, y + mote.size * .35); dust.stroke();
       }
     }
   }
-  function showLetter(open, restoreFocus = false) {
-    if (!letterNote || !letterButton) return;
-    letterNote.hidden = !open;
-    letterButton.classList.toggle('is-open', open);
-    letterButton.setAttribute('aria-expanded', String(open));
-    if (restoreFocus) letterButton.focus({ preventScroll: true });
-  }
+  /* Signature shimmer timing lives in CSS animations. */
   resizeAtmosphere();
-  if (typeof ResizeObserver !== 'undefined' && coverPhoto) {
+    if (typeof ResizeObserver !== 'undefined' && coverPhoto) {
     const observer = new ResizeObserver(syncWatchStage);
     observer.observe(coverPhoto);
+    if (parallaxLayer) observer.observe(parallaxLayer);
     if (scene) observer.observe(scene);
   }
   coverPhoto?.decode?.().then(syncWatchStage).catch(() => {});
@@ -402,9 +398,6 @@
     soundToggle.setAttribute('aria-pressed', String(on));
     soundToggle.setAttribute('title', on ? 'Sound · On' : 'Sound · Off');
   });
-  letterButton?.addEventListener('click', () => showLetter(letterNote.hidden));
-  closeLetter?.addEventListener('click', () => showLetter(false, true));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && letterNote && !letterNote.hidden) { event.preventDefault(); showLetter(false, true); } });
   const entryLink = document.querySelector('.enter-link');
   const configuredEntryUrl = window.CLOCK_COVER_CONFIG?.entryUrl;
   if (typeof configuredEntryUrl === 'string' && configuredEntryUrl.trim()) {
@@ -415,13 +408,15 @@
     event.preventDefault();
     if (leaving) return;
     if (!motion.matches) startMechanism(performance.now(), 'manual');
-    leaving = true; showLetter(false); clearReflection(); soundscape.suspend();
+    leaving = true; clearReflection(); soundscape.suspend();
     root.classList.add('is-leaving');
     event.currentTarget.setAttribute('aria-busy', 'true');
     const destination = event.currentTarget.href;
-    entryTimer = setTimeout(() => { location.href = destination; }, motion.matches ? 120 : 850);
+    entryTimer = setTimeout(() => { location.href = destination; }, motion.matches ? 120 : 360);
   });
-  document.fonts.ready.then(() => { root.classList.add('is-ready'); });
+  const markReady = () => { root.classList.add('is-ready'); root.classList.remove('js-loading'); };
+  document.fonts.ready.then(markReady);
+  setTimeout(markReady, 900);
   function setTime(stamp = performance.now()) {
     const now = new Date();
     observeHour(now, stamp);

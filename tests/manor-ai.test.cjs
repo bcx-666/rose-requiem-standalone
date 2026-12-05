@@ -7,6 +7,8 @@ const manorAI = require('../study/manor-ai.js');
 function mockStorage(seed = {}) {
   const entries = new Map(Object.entries(seed));
   return {
+    get length() { return entries.size; },
+    key: index => [...entries.keys()][index] ?? null,
     getItem: key => entries.get(key) ?? null,
     setItem: (key, val) => entries.set(key, String(val))
   };

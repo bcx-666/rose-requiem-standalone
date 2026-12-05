@@ -167,3 +167,25 @@ test('planisphere sky dome and 3D brass orrery produce valid real-time astronomi
   assert.ok(saturn && saturn.hasRing && saturn.distAU > 8.5 && saturn.distAU < 10.5);
   assert.ok(Number.isFinite(orrery.moon.pos.x) && Number.isFinite(orrery.moon.pos.y));
 });
+
+test('IANA timezone offset resolution handles DST transitions, historical Shanghai DST, Feb day clamping, and numeric fallback', () => {
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-07-01', '12:00', 'Europe/London'), 1);
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-01-15', '12:00', 'Europe/London'), 0);
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-07-01', '12:00', 'America/New_York'), -4);
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-01-15', '12:00', 'America/New_York'), -5);
+  assert.equal(engine.resolveTimezoneOffsetHours('1988-07-01', '12:00', 'Asia/Shanghai'), 9);
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-07-01', '12:00', 'Asia/Shanghai'), 8);
+  assert.equal(engine.resolveTimezoneOffsetHours('2026-07-01', '12:00', '', 5.5), 5.5);
+
+  const summerLondon = engine.toUTCDate({ dateStr: '2026-07-01', timeStr: '12:00', tzOffset: 0, tz: 'Europe/London' });
+  assert.equal(summerLondon.toISOString(), '2026-07-01T11:00:00.000Z');
+
+  const summerYork = engine.toUTCDate({ dateStr: '2026-07-01', timeStr: '12:00', tzOffset: -5, tz: 'America/New_York' });
+  assert.equal(summerYork.toISOString(), '2026-07-01T16:00:00.000Z');
+
+  const febClamped = engine.toUTCDate({ dateStr: '2026-02-30', timeStr: '12:00', tzOffset: 0 });
+  assert.equal(febClamped.toISOString(), '2026-02-28T12:00:00.000Z');
+
+  const legacyFallback = engine.toUTCDate({ dateStr: '2026-07-01', timeStr: '12:00', tzOffset: -3 });
+  assert.equal(legacyFallback.toISOString(), '2026-07-01T15:00:00.000Z');
+});

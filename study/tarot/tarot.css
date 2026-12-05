@@ -78,10 +78,12 @@
   z-index: 12;
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
-  padding: 10px clamp(24px, 11.5vw, 170px) 0;
+  gap: 8px 16px;
+  padding: 10px clamp(20px, 4.5vw, 72px) 4px;
+  background: linear-gradient(180deg, rgba(10, 4, 14, .76) 0%, rgba(10, 4, 14, .28) 72%, transparent 100%);
   pointer-events: none;
 }
 
@@ -92,23 +94,26 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at center, rgba(12, 5, 16, .64), transparent 85%);
 }
 
 .tarot-kicker {
   margin: 0;
-  font: 400 10px/1.2 "Study Cormorant", Georgia, serif;
-  letter-spacing: .28em;
+  font: 400 11px/1.2 "Study Cormorant", Georgia, serif;
+  letter-spacing: .22em;
   text-transform: uppercase;
-  color: rgba(223, 192, 140, .84);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, .92);
+  color: rgba(235, 204, 152, .92);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .96);
 }
 
 .tarot-masthead h1 {
   margin: 0;
-  font: 400 18.5px/1.2 var(--serif);
-  letter-spacing: .16em;
-  color: #f6e7d0;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, .92);
+  font: 400 20px/1.2 var(--serif);
+  letter-spacing: .14em;
+  color: #f8ebd6;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .96);
 }
 
 .tarot-topbar-tools {
@@ -203,13 +208,17 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
+  left: auto;
   z-index: 40;
-  width: min(350px, 84vw);
-  padding: 16px 18px;
-  border: 1px solid rgba(212, 175, 122, .5);
-  border-radius: 6px;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: 18px 22px;
+  border-style: solid;
+  border-width: 18px 22px;
+  border-image: var(--tarot-tile) 168 220 fill / 18px 22px / 0 stretch;
+  border-radius: 4px;
   background:
-    radial-gradient(ellipse at top, rgba(132, 34, 58, .28), transparent 70%),
+    radial-gradient(ellipse at top, rgba(132, 34, 58, .28), rgba(20, 9, 16, .95) 70%),
     #1c0d16 var(--tarot-damask) center / 240px repeat;
   box-shadow: 0 18px 44px rgba(4, 1, 8, .92);
   display: grid;
@@ -731,12 +740,25 @@
   transition: width .35s ease, opacity .24s ease;
 }
 
-.tarot-slots[data-count="1"] .tarot-card-seat { width: clamp(182px, 17vw, 240px); }
-.tarot-slots[data-count="5"] .tarot-card-seat { width: clamp(118px, 11vw, 166px); }
+.tarot-slots[data-count="1"] .tarot-card-seat { width: clamp(168px, 16vw, 228px); }
+.tarot-slots[data-count="5"] {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  justify-content: center;
+  align-items: end;
+  gap: clamp(10px, 1.4vh, 18px) clamp(12px, 1.8vw, 24px);
+  width: min(100%, 920px);
+}
+.tarot-slots[data-count="5"] > li:nth-child(1) { grid-column: 3 / span 2; grid-row: 1; transform: translateY(-6px); }
+.tarot-slots[data-count="5"] > li:nth-child(2) { grid-column: 1 / span 2; grid-row: 1; }
+.tarot-slots[data-count="5"] > li:nth-child(4) { grid-column: 5 / span 2; grid-row: 1; }
+.tarot-slots[data-count="5"] > li:nth-child(3) { grid-column: 2 / span 2; grid-row: 2; }
+.tarot-slots[data-count="5"] > li:nth-child(5) { grid-column: 4 / span 2; grid-row: 2; }
+.tarot-slots[data-count="5"] .tarot-card-seat { width: clamp(96px, min(10.5vw, 13.5vh), 144px); }
 
-.tarot-parlor[data-act="drawing"] .tarot-card-seat { width: clamp(98px, 8.8vw, 136px); }
-.tarot-parlor[data-act="drawing"] .tarot-slots[data-count="1"] .tarot-card-seat { width: clamp(118px, 10.6vw, 158px); }
-.tarot-parlor[data-act="drawing"] .tarot-slots[data-count="5"] .tarot-card-seat { width: clamp(88px, 7.8vw, 120px); }
+.tarot-parlor[data-act="drawing"] .tarot-card-seat { width: clamp(96px, 8.8vw, 132px); }
+.tarot-parlor[data-act="drawing"] .tarot-slots[data-count="1"] .tarot-card-seat { width: clamp(118px, 10.6vw, 154px); }
+.tarot-parlor[data-act="drawing"] .tarot-slots[data-count="5"] .tarot-card-seat { width: clamp(82px, min(7.6vw, 10.2vh), 110px); }
 
 .tarot-seat-arriving .tarot-card-3d { opacity: 0; }
 
@@ -1061,24 +1083,35 @@
 
 .tarot-card-caption {
   position: absolute;
-  left: 9.5%;
-  right: 9.5%;
+  left: 7.5%;
+  right: 7.5%;
   bottom: 5.5%;
   z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   border-radius: 3px;
-  background: linear-gradient(180deg, rgba(16, 7, 16, .88), rgba(10, 4, 12, .96));
-  border: 1px solid rgba(212, 175, 122, .44);
+  background: linear-gradient(180deg, rgba(16, 7, 16, .90), rgba(10, 4, 12, .97));
+  border: 1px solid rgba(212, 175, 122, .48);
   color: #f6e4c4;
   font: 400 11px/1.2 var(--serif);
-  letter-spacing: .04em;
+  letter-spacing: .02em;
+  white-space: nowrap;
 }
 
-.tarot-card-caption span:last-child { color: #df9ea9; font-size: 10px; }
+.tarot-card-caption span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tarot-card-caption span:last-child {
+  flex: 0 0 auto;
+  color: #e4a6b1;
+  font-size: 10px;
+}
 
 /* ==================== POLAR ARC 22-CARD MAGNETIC FAN ==================== */
 .tarot-deck {
@@ -1572,7 +1605,7 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  border-image: var(--tarot-panel-9) 196 190 196 190 / 42px 42px 42px 42px stretch;
+  border-image: var(--tarot-panel-9) 216 216 216 216 / 32px 32px 32px 32px stretch;
 }
 
 .tarot-spotlight > *,
@@ -1683,10 +1716,10 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 10px;
-  padding: 14px 16px;
+  padding: 16px 20px;
   border: 0;
   border-radius: 0;
-  border-image: var(--tarot-tile-9) 120 120 120 120 fill / 26px 26px 26px 26px stretch;
+  border-image: var(--tarot-tile-9) 168 220 168 220 fill / 24px 30px 24px 30px stretch;
   background: transparent;
   filter: drop-shadow(0 6px 14px rgba(4, 1, 8, .66));
   cursor: pointer;
@@ -1742,13 +1775,13 @@
 .tarot-verdict blockquote {
   margin: 6px 0 0;
   min-height: 48px;
-  padding: 12px 46px;
+  padding: 13px 44px;
   border: 0;
   border-radius: 0;
-  border-image: var(--tarot-epigram) 0 134 fill / 0 36px stretch;
+  border-image: var(--tarot-epigram) 40 134 40 134 fill / 12px 34px 12px 34px stretch;
   background: transparent;
   text-align: center;
-  font: italic 400 14.5px/1.6 var(--reading);
+  font: 400 14.5px/1.65 var(--reading);
   color: #f9e6c2;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .92);
   filter: drop-shadow(0 6px 14px rgba(4, 1, 8, .66));
@@ -2051,14 +2084,17 @@
   .tarot-topbar { padding: 10px 24px 0; }
 }
 
-@media (max-width: 979px) {
+@media (max-width: 979px), (max-height: 820px) {
   .tarot-page {
     overflow-y: auto;
+    overflow-x: hidden;
     background-attachment: scroll;
   }
 
   .tarot-parlor { height: auto; min-height: 100%; }
+}
 
+@media (max-width: 979px) {
   .tarot-reading-stage {
     grid-template-columns: 1fr;
     padding: 12px 0 36px;
@@ -2073,6 +2109,64 @@
   }
 
   .tarot-prop { width: clamp(74px, 11vw, 114px); bottom: 14px; }
+}
+
+@media (max-width: 760px) {
+  .tarot-topbar {
+    padding: 8px 12px 2px;
+    gap: 8px 10px;
+  }
+
+  .tarot-masthead {
+    width: 100%;
+    justify-content: space-between;
+    padding: 2px 4px;
+  }
+
+  .tarot-masthead h1 {
+    font-size: 16.5px;
+    letter-spacing: .08em;
+  }
+
+  .tarot-topbar-tools {
+    position: relative;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tarot-attire {
+    position: static;
+  }
+
+  .tarot-attire-preview {
+    position: static;
+  }
+
+  .tarot-persona-btn,
+  .tarot-attire-preview summary,
+  .tarot-chrome-btn {
+    --badge-h: 34px;
+    --badge-cap: 20px;
+    padding: 6px 23px;
+    font-size: 12px;
+  }
+
+  .tarot-attire-preview[open] > div {
+    left: 0;
+    right: auto;
+    width: min(340px, calc(100vw - 24px));
+  }
+
+  .tarot-slots[data-count="5"] .tarot-card-seat {
+    width: clamp(92px, 26vw, 114px);
+  }
+
+  .tarot-card-caption {
+    left: 6%;
+    right: 6%;
+    padding: 3px 5px;
+    font-size: 10px;
+  }
 }
 
 @media (max-width: 680px) {

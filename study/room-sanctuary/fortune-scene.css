@@ -104,10 +104,10 @@
 .fortune-blessing { margin-top: 5%; color: #652f39; }
 .fortune-bar { min-height: 52px; border-top: 1px solid #634136; font-size: 14px; }
 .fortune-action {
-  min-height: 35px;
-  padding: 5px 14px;
-  border: 1px solid transparent;
-  border-image: var(--room-plate) 0 176 fill / 0 14px stretch;
+  min-height: 38px;
+  padding: 6px 34px;
+  border: 0 solid transparent;
+  border-image: var(--room-plate) 0 176 fill / 0 33px stretch;
   background: transparent;
   color: #f4dfbc;
   font: inherit;
@@ -154,8 +154,8 @@
   .fortune-table[data-mode="album"] { height: auto; min-height: 480px; }
   .fortune-table[data-mode="album"] .fortune-mat { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .fortune-album-preview, .fortune-index { position: relative; inset: auto; transform: none; }
-  .fortune-album-preview { height: 65%; flex-shrink: 0; }
-  .fortune-index { flex: 1; width: 100%; min-height: 0; }
+  .fortune-album-preview { height: 248px; width: auto; flex-shrink: 0; }
+  .fortune-index { flex: 1; width: 100%; min-height: 168px; max-height: 220px; }
   .fortune-index:has(.fortune-empty) { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .fortune-tabs, .fortune-bar { gap: 4px 10px; }
 }

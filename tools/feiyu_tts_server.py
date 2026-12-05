@@ -158,13 +158,29 @@ class FeiyuWarmEngine:
             }
 
 
+def is_allowed_origin(origin: str) -> bool:
+    if not origin or not isinstance(origin, str):
+        return False
+    try:
+        parsed = urlsplit(origin.strip())
+    except ValueError:
+        return False
+    return (
+        parsed.scheme in ("http", "https")
+        and parsed.hostname in ("127.0.0.1", "localhost", "::1")
+    )
+
+
 def make_handler(engine: FeiyuWarmEngine):
     class FeiyuHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             return
 
         def _send_cors(self):
-            self.send_header("Access-Control-Allow-Origin", "*")
+            origin = self.headers.get("Origin")
+            if origin and is_allowed_origin(origin):
+                self.send_header("Access-Control-Allow-Origin", origin.strip())
+                self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
             self.send_header("Cache-Control", "no-store")
@@ -179,6 +195,12 @@ def make_handler(engine: FeiyuWarmEngine):
             self.wfile.write(raw)
 
         def do_OPTIONS(self):
+            origin = self.headers.get("Origin")
+            if origin and not is_allowed_origin(origin):
+                self.send_response(403)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
             self.send_response(204)
             self._send_cors()
             self.end_headers()
@@ -215,6 +237,10 @@ def make_handler(engine: FeiyuWarmEngine):
             self._send_json(404, {"error": "Not found"})
 
         def do_POST(self):
+            origin = self.headers.get("Origin")
+            if origin and not is_allowed_origin(origin):
+                self._send_json(403, {"error": "Origin not allowed"})
+                return
             path = urlsplit(self.path).path.rstrip("/")
             if path not in ("/v1/audio/speech", "/v1/speech"):
                 self._send_json(404, {"error": "Not found"})
@@ -226,7 +252,8 @@ def make_handler(engine: FeiyuWarmEngine):
                     return
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
             except Exception as exc:
-                self._send_json(400, {"error": f"Invalid JSON: {exc}"})
+                print(f"[feiyu-tts] Invalid request JSON: {exc}", file=sys.stderr, flush=True)
+                self._send_json(400, {"error": "Invalid JSON payload"})
                 return
 
             text = body.get("input") or body.get("text") or ""
@@ -241,7 +268,8 @@ def make_handler(engine: FeiyuWarmEngine):
                 self._send_json(503, {"error": str(exc)})
                 return
             except Exception as exc:
-                self._send_json(500, {"error": f"TTS synthesis failed: {exc}"})
+                print(f"[feiyu-tts] TTS synthesis error: {exc}", file=sys.stderr, flush=True)
+                self._send_json(500, {"error": "TTS synthesis failed"})
                 return
 
             self.send_response(200)

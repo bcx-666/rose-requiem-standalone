@@ -3,43 +3,58 @@ import { mountStudyTheatre } from './theatre-ui.js';
 const mountNode = document.getElementById('theatre-page');
 if (mountNode) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const controller = mountStudyTheatre(mountNode, { reducedMotion: reduced.matches });
+  let controller = null;
+  let pendingReduced = reduced.matches;
+
+  function ensureMounted() {
+    if (!controller) {
+      controller = mountStudyTheatre(mountNode, { reducedMotion: pendingReduced });
+    }
+    return controller;
+  }
 
   window.RoseStudyTheatre = {
-    controller,
+    get controller() {
+      return controller;
+    },
     setActive(active) {
-      controller.setActive(active);
+      if (!active && !controller) return;
+      ensureMounted().setActive(active);
     },
     setReducedMotion(isReduced) {
-      controller.setReducedMotion(isReduced);
+      pendingReduced = Boolean(isReduced);
+      controller?.setReducedMotion?.(pendingReduced);
     },
     triggerAction(actionId) {
-      return controller.engine.triggerAction(actionId);
+      return ensureMounted().engine.triggerAction(actionId);
     },
     getState() {
-      return controller.engine.getSnapshot();
+      return controller ? controller.engine.getSnapshot() : null;
     },
     getVoiceStatus() {
-      return controller.getVoiceStatus();
+      return ensureMounted().getVoiceStatus();
     },
     toggleVoiceSession() {
-      return controller.toggleVoiceSession();
+      return ensureMounted().toggleVoiceSession();
     },
     setVoicePanelOpen(open) {
-      return controller.setVoicePanelOpen(open);
+      return ensureMounted().setVoicePanelOpen(open);
     },
     sendVoiceText(text) {
-      return controller.sendVoiceText(text);
+      return ensureMounted().sendVoiceText(text);
     },
     executeVoiceAction(call) {
-      return controller.executeVoiceAction(call);
+      return ensureMounted().executeVoiceAction(call);
     },
   };
 
   reduced.addEventListener('change', () => {
-    controller.setReducedMotion(reduced.matches);
+    pendingReduced = reduced.matches;
+    controller?.setReducedMotion?.(pendingReduced);
   });
 
   const isTheatreVisible = document.body.dataset.view === 'theatre' && !document.hidden;
-  controller.setActive(isTheatreVisible);
+  if (isTheatreVisible) {
+    ensureMounted().setActive(true);
+  }
 }

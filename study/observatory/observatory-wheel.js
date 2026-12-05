@@ -136,6 +136,24 @@
       if (!moved && iter >= 24) break;
     }
 
+    // Final hard angular enforcement pass for dense 4-5 planet stelliums
+    const ordered = [...nodes].sort((a, b) => a.visualAngle - b.visualAngle);
+    for (let pass = 0; pass < 12; pass++) {
+      let adjusted = false;
+      for (let i = 0; i < ordered.length; i++) {
+        const curr = ordered[i];
+        const next = ordered[(i + 1) % ordered.length];
+        const diff = ((next.visualAngle - curr.visualAngle + 360) % 360);
+        if (diff < safeSep * 0.95) {
+          const push = (safeSep * 0.95 - diff) * 0.5;
+          curr.visualAngle = normalizeDeg(curr.visualAngle - push);
+          next.visualAngle = normalizeDeg(next.visualAngle + push);
+          adjusted = true;
+        }
+      }
+      if (!adjusted) break;
+    }
+
     return nodes;
   }
 
@@ -440,16 +458,16 @@
           sector.append(renderSymbolIcon(zPath, gp.x, gp.y, 24, '#f1d7a8', 1.75));
         }
 
-        const np = polarPoint(CENTER, CENTER, 405, midAng);
+        const np = polarPoint(CENTER, CENTER, 404, midAng);
         const label = svgEl('text', {
           x: np.x.toFixed(2),
           y: np.y.toFixed(2),
           'text-anchor': 'middle',
           'dominant-baseline': 'central',
-          fill: 'rgba(223, 192, 140, 0.78)',
-          'font-size': '11.5',
-          'font-family': 'var(--zh-reading, "Noto Serif SC", serif)',
-          'letter-spacing': '0.08em'
+          fill: 'rgba(232, 202, 152, 0.88)',
+          'font-size': '13.5',
+          'font-family': '"Study Song", "Songti SC", serif',
+          'letter-spacing': '0.06em'
         });
         label.textContent = sign.zhName.replace('座', '');
 
@@ -538,18 +556,32 @@
           y: hp.y.toFixed(2),
           'text-anchor': 'middle',
           'dominant-baseline': 'central',
-          fill: isAngular ? 'rgba(244, 214, 158, 0.85)' : 'rgba(218, 186, 136, 0.54)',
-          'font-size': isAngular ? '13.5' : '12',
-          'font-family': 'var(--obs-num, "Segoe UI", sans-serif)',
+          fill: isAngular ? 'rgba(244, 214, 158, 0.9)' : 'rgba(218, 186, 136, 0.62)',
+          'font-size': isAngular ? '14.5' : '13',
+          'font-family': '"Study Cormorant", Georgia, serif',
           'font-weight': isAngular ? '600' : '400',
           'letter-spacing': '0.06em'
         });
         hText.textContent = Data.HOUSES[i].numeral;
         housesGroup.append(hText);
       }
+      if (mode === 'biwheel') {
+        const legendTop = svgEl('text', {
+          x: CENTER,
+          y: (CENTER - R_ASPECT_RING + 18).toFixed(2),
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+          fill: 'rgba(235, 204, 152, 0.74)',
+          'font-size': '11.5',
+          'font-family': '"Study Song", "Songti SC", serif',
+          'letter-spacing': '0.08em'
+        });
+        legendTop.textContent = '内环·本命 ◈ 外环·流日';
+        housesGroup.append(legendTop);
+      }
       svg.append(housesGroup);
 
-      // 5. Cardinal Axes (ASC / DSC / MC / IC) with clean engraved plaques
+      // 5. Cardinal Axes (ASC / DSC / MC / IC) positioned cleanly outside central chord chamber
       const axisGroup = svgEl('g', { class: 'obs-svg-axes' });
       const cardinals = [
         { label: 'ASC', lon: baseChart.angles.asc, primary: true },
@@ -557,6 +589,7 @@
         { label: 'MC', lon: baseChart.angles.mc, primary: true },
         { label: 'IC', lon: baseChart.angles.ic, primary: false }
       ];
+      const placedAxisAngles = [];
       for (const axis of cardinals) {
         const ang = eclipticToWheelAngle(axis.lon, ascLon);
         const p1 = polarPoint(CENTER, CENTER, R_ASPECT_RING, ang);
@@ -568,7 +601,6 @@
           'stroke-width': axis.primary ? 1.6 : 1.1
         }));
 
-        // Small directional arrow tip on ASC & MC
         if (axis.primary) {
           const tip = polarPoint(CENTER, CENTER, R_SCALE_IN - 2, ang);
           const leftWing = polarPoint(CENTER, CENTER, R_SCALE_IN - 12, ang - 1.5);
@@ -579,15 +611,18 @@
           }));
         }
 
-        const lp = polarPoint(CENTER, CENTER, R_ASPECT_RING - 18, ang);
+        const nearExisting = placedAxisAngles.some(prev => Math.abs(signedDelta(prev, ang)) < 14);
+        const plaqueR = nearExisting ? R_SCALE_IN - 38 : R_SCALE_IN - 18;
+        placedAxisAngles.push(ang);
+        const lp = polarPoint(CENTER, CENTER, plaqueR, ang);
         const pill = svgEl('rect', {
-          x: (lp.x - 19).toFixed(2),
-          y: (lp.y - 9).toFixed(2),
-          width: 38,
-          height: 18,
+          x: (lp.x - 20).toFixed(2),
+          y: (lp.y - 9.5).toFixed(2),
+          width: 40,
+          height: 19,
           rx: 3,
-          fill: 'rgba(13, 7, 19, 0.94)',
-          stroke: axis.primary ? 'rgba(244, 212, 152, 0.78)' : 'rgba(218, 180, 120, 0.45)',
+          fill: 'rgba(15, 8, 21, 0.95)',
+          stroke: axis.primary ? 'rgba(244, 212, 152, 0.82)' : 'rgba(218, 180, 120, 0.5)',
           'stroke-width': 1
         });
         const tx = svgEl('text', {
@@ -596,10 +631,10 @@
           'text-anchor': 'middle',
           'dominant-baseline': 'central',
           fill: axis.primary ? '#fbe5bc' : '#d8ba88',
-          'font-size': '10',
-          'font-family': 'var(--obs-num, "Segoe UI", sans-serif)',
+          'font-size': '11',
+          'font-family': '"Study Cormorant", Georgia, serif',
           'font-weight': '600',
-          'letter-spacing': '0.1em'
+          'letter-spacing': '0.08em'
         });
         tx.textContent = axis.label;
         axisGroup.append(pill, tx);
@@ -842,9 +877,9 @@
               y: degPt.y.toFixed(2),
               'text-anchor': 'middle',
               'dominant-baseline': 'central',
-              fill: 'rgba(232, 206, 162, 0.78)',
-              'font-size': '10.5',
-              'font-family': 'var(--obs-num, "Segoe UI", sans-serif)'
+              fill: 'rgba(238, 212, 168, 0.86)',
+              'font-size': '12',
+              'font-family': '"Study Cormorant", Georgia, serif'
             });
             degLabel.textContent = `${Math.floor(node.degreeInSign)}°`;
             pGroup.append(degLabel);
@@ -863,8 +898,8 @@
                 const rt = svgEl('text', {
                   x: rx.toFixed(2), y: (ry + 0.5).toFixed(2),
                   'text-anchor': 'middle', 'dominant-baseline': 'central',
-                  fill: '#ffe6de', 'font-size': '10',
-                  'font-family': 'var(--obs-num, "Segoe UI", sans-serif)', 'font-weight': '700'
+                  fill: '#ffe6de', 'font-size': '10.5',
+                  'font-family': '"Study Cormorant", Georgia, serif', 'font-weight': '700'
                 });
                 rt.textContent = 'R';
                 return rt;
@@ -945,8 +980,20 @@
       highlightAspect,
       clearHighlight,
       destroy,
+      getSvgElement: () => svg,
       getLastRender: () => lastRender
     };
+  }
+
+  function buildWheelSvgMarkup(options = {}, pixelSize = 1560) {
+    const host = document.createElement('div');
+    const instance = createWheel(host);
+    instance.render(options);
+    const svg = instance.getSvgElement();
+    svg.setAttribute('xmlns', SVG_NS);
+    svg.setAttribute('width', String(pixelSize));
+    svg.setAttribute('height', String(pixelSize));
+    return svg.outerHTML;
   }
 
   return {
@@ -954,6 +1001,7 @@
     eclipticToWheelAngle,
     polarPoint,
     resolvePlanetCollisions,
-    createWheel
+    createWheel,
+    buildWheelSvgMarkup
   };
 });

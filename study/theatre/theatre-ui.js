@@ -79,7 +79,7 @@ function buildStageMarkup() {
         <img
           id="theatre-wing-bleed"
           class="theatre-wing-bleed"
-          src="assets/character-restricted/study-theatre/stills/empty_study.webp?v=seamless-v2"
+          src="assets/character-restricted/study-theatre/stills/empty_study.webp?v=seamless-v3"
           alt=""
           aria-hidden="true"
           decoding="async"
@@ -88,11 +88,10 @@ function buildStageMarkup() {
           <img
             id="theatre-backdrop"
             class="theatre-layer theatre-backdrop"
-            src="assets/character-restricted/study-theatre/stills/empty_study.webp?v=seamless-v2"
+            src="assets/character-restricted/study-theatre/stills/empty_study.webp?v=seamless-v3"
             width="1920"
             height="1080"
             alt="玫瑰庄园书房舞台"
-            fetchpriority="high"
             decoding="async"
           >
           <canvas
@@ -109,6 +108,7 @@ function buildStageMarkup() {
             preload="auto"
           ></video>
 
+          <div class="theatre-video-motes" aria-hidden="true"></div>
           <div class="theatre-stage-vignette" aria-hidden="true"></div>
 
           <div class="theatre-pins" id="theatre-pins" hidden>
@@ -591,6 +591,7 @@ export class StudyTheatreController {
     }
     if (this.voicePanelOpen) {
       if (this.immersive) this.setImmersive(false);
+      if (this.drawerOpen && window.innerWidth < 1440) this.setDrawerOpen(false);
       this.syncVoiceUI();
       this.renderVoiceMemory();
     }
@@ -1051,8 +1052,7 @@ export class StudyTheatreController {
     document.addEventListener('keydown', e => {
       if (!this.active) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
 
       const key = e.key.toLowerCase();
       if (key === 'escape') {
@@ -1084,6 +1084,7 @@ export class StudyTheatreController {
       } else if (key === 'g') {
         this.engine.triggerWind();
       } else if (key === ' ') {
+        if (e.target?.closest?.('button, a, summary, [role="button"], [role="combobox"]')) return;
         e.preventDefault();
         this.engine.advanceMonologue();
       }
@@ -1127,6 +1128,9 @@ export class StudyTheatreController {
 
   setDrawerOpen(open) {
     this.drawerOpen = Boolean(open);
+    if (this.drawerOpen && this.voicePanelOpen && window.innerWidth < 1440) {
+      this.setVoicePanelOpen(false);
+    }
     this.drawerEl.hidden = !this.drawerOpen;
     this.drawerBtn.setAttribute('aria-expanded', String(this.drawerOpen));
     this.drawerBtn.classList.toggle('is-active', this.drawerOpen);
@@ -1177,6 +1181,16 @@ export class StudyTheatreController {
 
     const showPins = snap.isSeated && !snap.isPlaying && this.pinsVisible && !this.immersive;
     this.pinsLayer.hidden = !showPins;
+    if (showPins && typeof this.engine.projectPinPercent === 'function') {
+      this.pinsLayer.querySelectorAll('.theatre-pin').forEach(btn => {
+        const pinDef = STAGE_PINS.find(p => p.id === btn.dataset.pinId);
+        if (!pinDef) return;
+        const proj = this.engine.projectPinPercent(pinDef.x, pinDef.y, snap.framing);
+        btn.style.left = `${proj.x.toFixed(2)}%`;
+        btn.style.top = `${proj.y.toFixed(2)}%`;
+        btn.classList.toggle('is-out-of-frame', !proj.visible);
+      });
+    }
 
     this.presenceLabel.textContent = isEmpty ? '入席' : '暂离';
     this.lampLabel.textContent = snap.state === 'seated_moonlight' ? '开灯' : '熄灯';

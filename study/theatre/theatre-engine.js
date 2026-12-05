@@ -243,6 +243,7 @@ export class StudyTheatreEngine extends EventTarget {
     this.muted = false;
     this.live2dReady = false;
     this.live2dFailed = false;
+    this.contextLost = false;
     this.live2dLoading = null;
     this.model = null;
     this.interaction = null;
@@ -258,7 +259,37 @@ export class StudyTheatreEngine extends EventTarget {
 
     this.drawLoop = this.drawLoop.bind(this);
     this.configureVideoElement();
+    this.bindCanvasContextEvents();
     this.setBackdropForState('empty');
+  }
+
+  bindCanvasContextEvents() {
+    if (!this.canvasEl || typeof this.canvasEl.addEventListener !== 'function') return;
+    this.canvasEl.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      this.contextLost = true;
+      this.live2dReady = false;
+      this.stopLive2DLoop();
+      this.canvasEl?.classList.remove('is-live');
+      try { this.renderer?.dispose?.(); } catch {}
+      this.renderer = null;
+      this.notifyState();
+    });
+    this.canvasEl.addEventListener('webglcontextrestored', async () => {
+      if (!this.model) return;
+      try {
+        const rigBase = new URL(`${ASSET_BASE}rig/`, this.baseURL);
+        this.renderer = await StudyWebGL.create(this.canvasEl, this.model, rigBase);
+        this.contextLost = false;
+        this.live2dReady = true;
+        this.syncLive2DVisibility();
+        this.notifyState();
+      } catch (err) {
+        this.live2dFailed = true;
+        this.emit('live2d-fallback', { error: err });
+        this.notifyState();
+      }
+    });
   }
 
   configureVideoElement() {
@@ -391,7 +422,7 @@ export class StudyTheatreEngine extends EventTarget {
   }
 
   syncLive2DVisibility() {
-    const shouldRender = this.active && this.live2dReady && !this.playingAction &&
+    const shouldRender = this.active && this.live2dReady && !this.contextLost && !this.playingAction &&
       (this.state === 'seated_warm' || this.state === 'seated_moonlight');
     if (this.canvasEl) {
       this.canvasEl.classList.toggle('is-live', shouldRender);
@@ -432,7 +463,7 @@ export class StudyTheatreEngine extends EventTarget {
 
   drawLoop(stamp) {
     this.rafId = 0;
-    if (!this.active || !this.live2dReady || this.playingAction) return;
+    if (!this.active || !this.live2dReady || this.contextLost || this.playingAction) return;
     if (this.state !== 'seated_warm' && this.state !== 'seated_moonlight') return;
     const elapsed = this.lastStamp === null ? 0 : (stamp - this.lastStamp) / 1000;
     this.lastStamp = stamp;
@@ -508,10 +539,11 @@ export class StudyTheatreEngine extends EventTarget {
     const token = ++this.playbackToken;
     this.dismissWhisper();
 
-    // If Live2D camera was zoomed in, smoothly snap back to full 16:9 frame first
+    // If Live2D camera was zoomed in, smoothly ease back to full 16:9 frame (0.56s duration) first
     if (this.live2dReady && this.director && this.director.framing !== 'full') {
       this.director.setFraming('full');
-      await new Promise(r => setTimeout(r, 240));
+      this.notifyState();
+      await new Promise(r => setTimeout(r, 560));
       if (token !== this.playbackToken) return;
     }
 
@@ -789,6 +821,27 @@ export class StudyTheatreEngine extends EventTarget {
     if (!this.live2dReady || !this.director || this.playingAction) return;
     this.director.setFraming(framing);
     this.notifyState();
+  }
+
+  projectPinPercent(xPct, yPct, framingName = null) {
+    const activeFraming = framingName || (this.director ? this.director.framing : 'full');
+    if (!this.director || !activeFraming || activeFraming === 'full') {
+      return { x: xPct, y: yPct, visible: true };
+    }
+    const spec = this.director.framings?.[activeFraming];
+    if (!spec) return { x: xPct, y: yPct, visible: true };
+    const zoom = Math.max(1, Number(spec.zoom) || 1);
+    const [fx, fy] = spec.focus_xy || [960, 540];
+    const vw = 1920 / zoom;
+    const vh = 1080 / zoom;
+    const left = Math.min(1920 - vw, Math.max(0, fx - vw / 2));
+    const top = Math.min(1080 - vh, Math.max(0, fy - vh / 2));
+    const sx = (xPct / 100) * 1920;
+    const sy = (yPct / 100) * 1080;
+    const px = ((sx - left) / vw) * 100;
+    const py = ((sy - top) / vh) * 100;
+    const visible = px >= 4 && px <= 96 && py >= 5 && py <= 95;
+    return { x: px, y: py, visible };
   }
 
   setFlag(name, value) {

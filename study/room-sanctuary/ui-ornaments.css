@@ -158,7 +158,7 @@
   color: #fff2d9;
   filter: drop-shadow(0 2px 5px #92364d66);
 }
-.room-actions:not(.vertical, .tea-topics) > button { --plaque-height: 40px; padding: 6px 30px; }
+.room-actions:not(.vertical, .tea-topics) > button { --plaque-height: 40px; --cap: 36px; padding: 6px 38px; }
 .room-entry {
   padding: 10px 16px;
   background: linear-gradient(90deg, transparent, #b28555, transparent) bottom / 100% 1px no-repeat,
@@ -178,14 +178,14 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 6px 24px;
-  border-image: var(--room-plate) 0 176 fill / 0 33px stretch;
+  padding: 6px 38px;
+  border-image: var(--room-plate) 0 176 fill / 0 42px stretch;
   color: #e8c9a0;
 }
 #room-tools::before {
   content: "";
   position: absolute;
-  inset: 22% 28px;
+  inset: 22% 38px;
   z-index: -1;
   border-block: 1px solid #9b75485c;
   background: var(--room-damask) center / 160px;
@@ -216,8 +216,8 @@
   z-index: 10;
   top: 3.6%;
   left: 2.6%;
-  width: min(330px, 94%);
-  padding: 22px 23px;
+  width: min(368px, 94%);
+  padding: 22px 24px;
   font-size: 14px;
 }
 #room-sleep-heading {
@@ -230,8 +230,8 @@
 #room-sleep button {
   --plaque-height: 36px;
   min-width: 0;
-  border-image-width: 0 14px;
-  padding: 7px 15px;
+  border-image-width: 0 30px;
+  padding: 7px 24px;
   font-size: 13px;
   letter-spacing: .02em;
   white-space: nowrap;
@@ -281,8 +281,24 @@
   #room-sheet[data-scene] { --frame-width: 28px; --surface-inset: 6px; --crest-width: 102px; padding: 14px 12px; }
   #room-sheet > header { padding-inline: 39px; }
   #room-sheet-close { right: 0; }
-  #room-tools { top: 2%; right: 1%; gap: 0; padding: 5px 16px; }
-  #room-tools button { min-width: 31px; height: 31px; }
+  #room-tools { top: 2%; right: 1%; gap: 0; padding: 5px 28px; border-image-width: 0 34px; }
+  #room-tools::before { inset: 22% 30px; }
+  #room-tools button { min-width: 34px; height: 34px; }
+  .room-page.compact #room-tools {
+    top: 6px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 12px);
+    gap: 2px;
+    padding: 4px 30px;
+    border-image-width: 0 34px;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .room-page.compact #room-tools button { min-width: 36px; height: 36px; }
 }
 @media (forced-colors: none) {
   /* Keep keyboard focus on the painted silhouette, including pointed end caps. */

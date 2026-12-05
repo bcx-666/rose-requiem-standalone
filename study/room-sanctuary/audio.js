@@ -34,7 +34,8 @@
   const storageKey = 'rose_requiem_room_v1/gramophone';
   const frequency = note => 440 * 2 ** ((note - 69) / 12);
 
-  function create() {
+  function create(options = {}) {
+    const { onPlaybackError } = options || {};
     let context, master, noise, rainLoop, surfaceLoop, surfaceNoise;
     const AudioPlayer = typeof window.Audio === 'function'
       ? window.Audio
@@ -44,7 +45,7 @@
     const player = AudioPlayer ? new AudioPlayer() : null;
     if (player) {
       player.loop = true;
-      player.preload = 'metadata';
+      player.preload = 'none';
     }
     let loadedSrc = '';
     let active = false, rain = false, sleep = false, music = false, muted = false, volume = 0.55;
@@ -90,8 +91,16 @@
       if (active && music) {
         loadTrack(false);
         if (player.paused !== false) {
-          const pending = player.play?.();
-          if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+          try {
+            const pending = player.play?.();
+            if (pending && typeof pending.catch === 'function') {
+              pending.catch(err => {
+                if (err?.name !== 'AbortError') onPlaybackError?.(err);
+              });
+            }
+          } catch (err) {
+            onPlaybackError?.(err);
+          }
         }
       } else {
         player.pause?.();

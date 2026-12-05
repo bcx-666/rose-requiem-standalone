@@ -263,3 +263,40 @@ test('path preserves exact endpoints and detours around the carpet relief at any
   assert.deepEqual(findPath(spawn,at(722.3,515.8)),[at(722.3,515.8)]);
   assert.equal(canWalkSegment(at(720,577),at(906,577)),false);
 });
+
+test('dailyFortune varies across the seven slots and SleepTimer save/restore preserves active deadlines', () => {
+  const roomData = require('../study/room-sanctuary/room-sanctuary-data.js');
+  const map = new Map();
+  const storage = {
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: k => map.delete(k)
+  };
+  const date = new Date(2026, 4, 10, 12, 0, 0);
+  const titles = new Set();
+  for (let slot = 0; slot < 7; slot++) {
+    titles.add(roomData.dailyFortune(date, slot).title);
+  }
+  assert.equal(titles.size, 7);
+
+  const drawn = roomData.drawFortune(date, storage, 3);
+  assert.equal(drawn.title, roomData.dailyFortune(date, 3).title);
+  assert.equal(roomData.drawFortune(date, storage, 1).title, drawn.title);
+
+  const now = 1_780_000_000_000;
+  const timer = new roomData.SleepTimer();
+  timer.enter();
+  assert.equal(timer.start(30, now), true);
+  assert.equal(timer.save(storage), true);
+
+  const restored = new roomData.SleepTimer();
+  assert.equal(restored.restore(storage, now + 60_000), true);
+  assert.equal(restored.active, true);
+  assert.equal(restored.minutes, 30);
+  assert.equal(restored.remaining(now + 60_000), 1740);
+
+  const expired = new roomData.SleepTimer();
+  assert.equal(expired.restore(storage, now + 31 * 60_000), false);
+  assert.equal(expired.active, false);
+  assert.equal(storage.getItem(`${roomData.STORAGE_KEY}/sleep`), null);
+});

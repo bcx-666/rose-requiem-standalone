@@ -86,7 +86,7 @@ body[data-view="theatre"] .workspace,
   overflow: hidden;
   background: #08050a;
   color: var(--th-ink);
-  font-family: "Study Body", "LXGW WenKai", "Noto Serif SC", Georgia, serif;
+  font-family: "Study Body", "LXGW WenKai", "Study Song", Georgia, serif;
 }
 
 .theatre-shell[data-lighting="moonlight"] {
@@ -107,6 +107,8 @@ body[data-view="theatre"] .workspace,
   z-index: 1;
   width: 100%;
   height: 100%;
+  padding-top: 4px;
+  box-sizing: border-box;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -155,7 +157,7 @@ body[data-view="theatre"] .workspace,
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -166,7 +168,7 @@ body[data-view="theatre"] .workspace,
   z-index: 2;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.26s ease;
 }
 .theatre-live2d.is-live { opacity: 1; }
 
@@ -174,9 +176,39 @@ body[data-view="theatre"] .workspace,
   z-index: 3;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: opacity 0.30s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 .theatre-video.is-visible { opacity: 1; }
+
+/* Subtle ambient dust continuity during video transitions so particles do not pop */
+.theatre-video-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    radial-gradient(2px 2px at 14% 28%, rgba(196, 208, 246, 0.38) 50%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 22% 54%, rgba(196, 208, 246, 0.28) 50%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 82% 44%, rgba(255, 202, 128, 0.42) 50%, transparent 100%),
+    radial-gradient(2px 2px at 88% 66%, rgba(255, 196, 118, 0.34) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 78% 72%, rgba(255, 210, 142, 0.30) 50%, transparent 100%);
+  transition: opacity 0.35s ease;
+  animation: theatreMoteFloat 8s ease-in-out infinite alternate;
+}
+
+.theatre-shell[data-state="playing"] .theatre-video-motes {
+  opacity: 0.72;
+}
+
+.theatre-shell[data-lighting="moonlight"][data-state="playing"] .theatre-video-motes {
+  opacity: 0.38;
+}
+
+@keyframes theatreMoteFloat {
+  from { transform: translate3d(0, 4px, 0); }
+  to { transform: translate3d(-4px, -8px, 0); }
+}
 
 .theatre-stage-vignette {
   position: absolute;
@@ -274,14 +306,23 @@ body[data-view="theatre"] .workspace,
   position: absolute;
   pointer-events: auto;
   transform: translate(-50%, -50%);
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition:
+    left 0.56s cubic-bezier(0.35, 0, 0.25, 1),
+    top 0.56s cubic-bezier(0.35, 0, 0.25, 1),
+    opacity 0.24s ease;
+}
+
+.theatre-pin.is-out-of-frame {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .theatre-pin-pulse {
@@ -329,12 +370,13 @@ body[data-view="theatre"] .workspace,
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 5px 10px;
+  padding: 6px 14px;
   white-space: nowrap;
-  border-radius: 5px;
-  border: 1px solid var(--th-border);
-  background: var(--th-panel);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+  border-style: solid;
+  border-width: 0 18px;
+  border-image: url("../assets/tarot/ui/tarot_badge_plaque.webp") 0 74 0 74 fill / 0 18px / 0 stretch;
+  background: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.78));
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;
@@ -348,15 +390,16 @@ body[data-view="theatre"] .workspace,
   transform: translateY(-50%) translateX(4px);
 }
 
-.theatre-pin:hover .theatre-pin-tag {
+.theatre-pin:hover .theatre-pin-tag,
+.theatre-pin:focus-visible .theatre-pin-tag {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
 }
 
-.theatre-pin-tag strong { font-size: 12px; color: var(--th-ink); }
-.theatre-pin-tag em { font-style: normal; font-size: 10.5px; color: var(--th-accent); }
+.theatre-pin-tag strong { font-size: 12px; color: var(--th-ink); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.theatre-pin-tag em { font-style: normal; font-size: 10.5px; color: var(--th-accent-bright); }
 
-/* Single Clean Hover Tooltip on Props */
+/* Single Clean Skeuomorphic Plaque Tooltip on Props */
 .theatre-hover-tip {
   position: absolute;
   z-index: 7;
@@ -366,16 +409,16 @@ body[data-view="theatre"] .workspace,
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  border: 1px solid var(--th-border);
-  background: var(--th-panel);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(8px);
+  padding: 6px 15px;
+  border-style: solid;
+  border-width: 0 20px;
+  border-image: url("../assets/tarot/ui/tarot_badge_plaque.webp") 0 74 0 74 fill / 0 20px / 0 stretch;
+  background: none;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.82));
 }
 .theatre-hover-tip[hidden] { display: none !important; }
-.theatre-hover-tip strong { font-size: 12px; font-weight: 600; color: var(--th-ink); }
-.theatre-hover-tip span { font-size: 10.5px; color: var(--th-accent); }
+.theatre-hover-tip strong { font-size: 12px; font-weight: 600; color: var(--th-ink); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.theatre-hover-tip span { font-size: 10.5px; color: var(--th-accent-bright); }
 
 /* Bottom Minimalist HUD: Whisper Plaque + Precision-Centered Brass Tray */
 .theatre-hud {
@@ -416,28 +459,35 @@ body[data-view="theatre"] .workspace,
 
 .whisper-plaque-btn {
   width: 100%;
-  min-height: 50px;
-  padding: 11px clamp(44px, 7vw, 82px);
-  border: 0;
-  background: url("../assets/theatre-ui/whisper_plaque.webp") center / 100% 100% no-repeat;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border-style: solid;
+  border-width: 12px 68px;
+  border-image: url("../assets/theatre-ui/whisper_plaque.webp") 26 204 26 204 fill / 12px 68px / 0 stretch;
+  background: none;
   color: var(--th-ink);
   font: inherit;
   text-align: center;
   cursor: pointer;
-  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.76));
   transition: filter 0.3s ease;
 }
 
 .theatre-shell[data-lighting="moonlight"] .whisper-plaque-btn {
-  filter: hue-rotate(175deg) saturate(0.55) brightness(1.06) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.72));
+  filter: brightness(0.88) saturate(0.84) contrast(1.05) drop-shadow(0 8px 22px rgba(6, 10, 24, 0.88));
 }
 
 .whisper-text {
   display: block;
+  max-height: 4.5em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(218, 182, 126, 0.36) transparent;
   font-size: clamp(13px, 1.18vw, 14.5px);
   line-height: 1.5;
   letter-spacing: 0.04em;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.88);
 }
 
 /* Precision-Centered Antique-Brass Control Tray (inner channel Y=38.5%, X=15.5%..84.5%) */
@@ -446,10 +496,20 @@ body[data-view="theatre"] .workspace,
   position: relative;
   width: min(640px, 92vw);
   aspect-ratio: 1280 / 117;
-  background: url("../assets/theatre-ui/dock_tray.webp?v=norose-v3") center / 100% 100% no-repeat;
+  background: none;
   filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.82));
-  opacity: 0.54;
+  opacity: 0.86;
   transition: opacity 0.3s ease, filter 0.5s ease;
+}
+
+.theatre-tray::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url("../assets/theatre-ui/dock_tray.webp?v=norose-v3") center / 100% 100% no-repeat;
+  transition: filter 0.5s ease;
 }
 
 .theatre-tray:hover,
@@ -458,19 +518,20 @@ body[data-view="theatre"] .workspace,
 }
 
 .theatre-shell[data-state="playing"] .theatre-tray {
-  opacity: 0.22;
+  opacity: 0.28;
 }
 
 .theatre-shell[data-state="playing"] .theatre-tray:hover {
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
-.theatre-shell[data-lighting="moonlight"] .theatre-tray {
-  filter: hue-rotate(175deg) saturate(0.55) brightness(1.06) drop-shadow(0 10px 26px rgba(0, 0, 0, 0.82));
+.theatre-shell[data-lighting="moonlight"] .theatre-tray::before {
+  filter: brightness(0.84) saturate(0.76) contrast(1.06);
 }
 
 .tray-coins {
   position: absolute;
+  z-index: 1;
   left: 15.5%;
   right: 15.5%;
   top: 38.5%;
@@ -485,6 +546,8 @@ body[data-view="theatre"] .workspace,
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -494,8 +557,8 @@ body[data-view="theatre"] .workspace,
 }
 
 .coin-art {
-  width: clamp(28px, 3.2vw, 35px);
-  height: clamp(28px, 3.2vw, 35px);
+  width: clamp(30px, 3.3vw, 36px);
+  height: clamp(30px, 3.3vw, 36px);
   display: grid;
   place-items: center;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
@@ -506,6 +569,10 @@ body[data-view="theatre"] .workspace,
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+}
+
+#btn-open-drawer .coin-art img {
+  transform: scale(1.05);
 }
 
 .coin-btn:hover:not(:disabled) .coin-art {
@@ -534,14 +601,16 @@ body[data-view="theatre"] .workspace,
   bottom: calc(100% + 9px);
   left: 50%;
   transform: translateX(-50%) translateY(4px);
-  padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--th-border);
-  background: var(--th-panel);
+  padding: 3px 12px;
+  border-style: solid;
+  border-width: 0 14px;
+  border-image: url("../assets/tarot/ui/tarot_badge_plaque.webp") 0 74 0 74 fill / 0 14px / 0 stretch;
+  background: none;
   color: var(--th-accent-bright);
   font-size: 11px;
   letter-spacing: 0.08em;
   white-space: nowrap;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;
@@ -553,41 +622,49 @@ body[data-view="theatre"] .workspace,
   transform: translateX(-50%) translateY(0);
 }
 
-/* Exit Immersive Micro-Pill */
+/* Exit Immersive Brass Micro-Plaque */
 .theatre-exit-immersive {
   position: absolute;
   z-index: 25;
   right: 18px;
   bottom: 16px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--th-border);
-  background: var(--th-panel);
+  min-height: 34px;
+  padding: 5px 18px;
+  border-style: solid;
+  border-width: 0 24px;
+  border-image: url("../assets/observatory/ui/obs_secondary_btn.webp") 0 136 0 136 fill / 0 24px / 0 stretch;
+  background: none;
   color: var(--th-accent-bright);
   font: inherit;
   font-size: 11.5px;
+  letter-spacing: 0.06em;
   cursor: pointer;
-  opacity: 0.68;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.82));
+  opacity: 0.82;
 }
 .theatre-exit-immersive:hover { opacity: 1; }
 .theatre-exit-immersive[hidden] { display: none !important; }
 
-/* Compact No-Scroll Floating Consultation Card */
+/* Skeuomorphic Relief-Brass & Damask Consultation Card */
 .theatre-popover {
   position: absolute;
   z-index: 22;
   right: 20px;
   bottom: 84px;
-  width: min(304px, calc(100vw - 28px));
-  padding: 14px 16px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--th-border);
+  width: min(322px, calc(100vw - 24px));
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 22px 22px;
+  border-radius: 6px;
+  border-style: solid;
+  border-width: 24px;
+  border-image: url("../assets/room/ui/ui_frame_9slice.webp") 240 fill / 26px / 0 stretch;
   background:
-    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(168, 40, 68, 0.20) 0%, transparent 72%),
-    var(--th-panel);
-  box-shadow: 0 18px 44px rgba(4, 2, 8, 0.78), inset 0 1px 0 rgba(255, 238, 210, 0.14);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+    radial-gradient(ellipse 92% 48% at 50% 0%, rgba(146, 30, 56, 0.28) 0%, rgba(16, 9, 16, 0.94) 70%),
+    url("../assets/room/ui/ui_damask_tile.webp") center / 220px 220px repeat,
+    #110911;
+  box-shadow: 0 22px 50px rgba(3, 1, 6, 0.88);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -605,47 +682,55 @@ body[data-view="theatre"] .workspace,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--th-border);
+  padding-bottom: 12px;
+  border-bottom: 0;
+  background: url("../assets/theatre-ui/divider_filigree.webp") center bottom / min(230px, 92%) 12px no-repeat;
 }
 
 .popover-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  color: var(--th-ink);
+  color: var(--th-accent-bright);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
 .popover-title img { width: 24px; height: 24px; object-fit: contain; }
 
 .popover-close {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--th-border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--th-ink-muted);
-  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 190, 128, 0.52);
+  background: radial-gradient(circle at 35% 30%, rgba(86, 26, 42, 0.85), rgba(22, 11, 18, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.26), 0 3px 8px rgba(0, 0, 0, 0.65);
+  color: var(--th-accent-bright);
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
-.popover-close:hover { color: var(--th-accent-bright); border-color: var(--th-accent-bright); }
+.popover-close:hover {
+  transform: scale(1.06);
+  border-color: var(--th-accent-bright);
+}
 
 .popover-group h3 {
   margin: 0 0 6px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--th-accent);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 .popover-voice-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .popover-voice-btn {
@@ -653,17 +738,23 @@ body[data-view="theatre"] .workspace,
 }
 
 .popover-voice-link {
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--th-border);
-  color: var(--th-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(218, 182, 126, 0.44);
+  background: linear-gradient(180deg, rgba(46, 26, 34, 0.88) 0%, rgba(20, 11, 18, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.18);
+  color: var(--th-accent-bright);
   font-size: 11.5px;
   text-decoration: none;
   white-space: nowrap;
 }
 .popover-voice-link:hover {
-  color: var(--th-accent-bright);
   border-color: var(--th-border-strong);
+  filter: brightness(1.1);
 }
 
 .popover-voice-meta {
@@ -678,21 +769,35 @@ body[data-view="theatre"] .workspace,
 .popover-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .popover-chip {
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--th-border);
-  background: rgba(255, 255, 255, 0.03);
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(214, 176, 116, 0.42);
+  background:
+    linear-gradient(180deg, rgba(44, 26, 34, 0.90) 0%, rgba(19, 11, 17, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 200, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.45);
   color: var(--th-ink-muted);
   font: inherit;
   font-size: 11.5px;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: filter 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
-.popover-chip:hover { color: var(--th-ink); background: rgba(255, 240, 215, 0.08); }
+.popover-chip:hover:not(:disabled) {
+  color: var(--th-ink);
+  border-color: rgba(238, 204, 146, 0.68);
+  filter: brightness(1.08);
+}
 .popover-chip.is-active {
   color: var(--th-accent-bright);
-  border-color: var(--th-border-strong);
-  background: rgba(168, 40, 68, 0.28);
+  border-color: rgba(244, 214, 158, 0.84);
+  background:
+    linear-gradient(180deg, rgba(132, 30, 54, 0.88) 0%, rgba(68, 15, 30, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 234, 198, 0.32),
+    0 0 12px rgba(186, 48, 78, 0.32);
 }
 
 /* Voice Medallion Indicator in Brass Dock */
@@ -724,23 +829,25 @@ body[data-view="theatre"] .workspace,
   50% { transform: scale(1.38); opacity: 0.72; }
 }
 
-/* Theatre Voice Salon Panel (Left-Wing Velvet Drawer, Zero Center Overlap) */
+/* Theatre Voice Salon Panel (Skeuomorphic Brass & Velvet Cabinet) */
 .theatre-voice-panel {
   position: absolute;
   z-index: 22;
   left: 20px;
   bottom: 84px;
-  width: min(376px, calc(100vw - 28px));
-  max-height: min(560px, calc(100% - 108px));
-  padding: 13px 15px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--th-border);
+  width: min(384px, calc(100vw - 24px));
+  max-height: min(560px, calc(100% - 96px));
+  box-sizing: border-box;
+  padding: 18px 20px 20px;
+  border-radius: 6px;
+  border-style: solid;
+  border-width: 24px;
+  border-image: url("../assets/room/ui/ui_frame_9slice.webp") 240 fill / 26px / 0 stretch;
   background:
-    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(168, 40, 68, 0.22) 0%, transparent 72%),
-    var(--th-panel);
-  box-shadow: 0 18px 46px rgba(4, 2, 8, 0.8), inset 0 1px 0 rgba(255, 238, 210, 0.14);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+    radial-gradient(ellipse 92% 45% at 50% 0%, rgba(146, 30, 56, 0.28) 0%, rgba(15, 9, 16, 0.95) 70%),
+    url("../assets/room/ui/ui_damask_tile.webp") center / 220px 220px repeat,
+    #110911;
+  box-shadow: 0 22px 52px rgba(3, 1, 6, 0.90);
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -753,8 +860,9 @@ body[data-view="theatre"] .workspace,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--th-border);
+  padding-bottom: 11px;
+  border-bottom: 0;
+  background: url("../assets/theatre-ui/divider_filigree.webp") center bottom / min(260px, 92%) 12px no-repeat;
 }
 .voice-panel-title-wrap {
   display: flex;
@@ -862,10 +970,11 @@ body[data-view="theatre"] .workspace,
 }
 
 .voice-memory-box {
-  border: 1px solid var(--th-border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
-  padding: 6px 9px;
+  border: 1px solid rgba(214, 176, 116, 0.38);
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(28, 16, 24, 0.82) 0%, rgba(14, 8, 14, 0.92) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.12);
+  padding: 7px 10px;
 }
 .voice-memory-box > summary {
   display: flex;
@@ -948,19 +1057,20 @@ body[data-view="theatre"] .workspace,
 }
 .voice-msg {
   max-width: 90%;
-  padding: 7px 10px;
-  border-radius: 9px;
-  border: 1px solid rgba(218, 182, 126, 0.22);
-  background: rgba(255, 255, 255, 0.04);
+  padding: 8px 11px;
+  border-radius: 5px;
+  border: 1px solid rgba(218, 182, 126, 0.32);
+  background: linear-gradient(180deg, rgba(32, 19, 27, 0.90) 0%, rgba(18, 11, 18, 0.95) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.10), 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 .voice-msg--user {
   align-self: flex-end;
-  background: rgba(168, 40, 68, 0.24);
-  border-color: rgba(225, 195, 141, 0.36);
+  background: linear-gradient(180deg, rgba(124, 28, 52, 0.72) 0%, rgba(64, 14, 28, 0.88) 100%);
+  border-color: rgba(236, 202, 144, 0.50);
 }
 .voice-msg--assistant {
   align-self: flex-start;
-  background: rgba(22, 14, 24, 0.76);
+  background: linear-gradient(180deg, rgba(29, 18, 28, 0.92) 0%, rgba(16, 10, 18, 0.96) 100%);
 }
 .voice-msg.is-interim {
   opacity: 0.72;
@@ -1003,18 +1113,19 @@ body[data-view="theatre"] .workspace,
   gap: 5px;
 }
 .voice-quick-chip {
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--th-border);
-  background: rgba(255, 240, 215, 0.04);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(214, 176, 116, 0.38);
+  background: linear-gradient(180deg, rgba(42, 24, 32, 0.86) 0%, rgba(18, 10, 16, 0.92) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.14);
   color: var(--th-accent);
   font: inherit;
   font-size: 10.5px;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: filter 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .voice-quick-chip:hover {
-  background: rgba(168, 40, 68, 0.28);
+  background: linear-gradient(180deg, rgba(126, 28, 52, 0.84) 0%, rgba(62, 14, 28, 0.92) 100%);
   border-color: var(--th-border-strong);
   color: var(--th-accent-bright);
 }
@@ -1026,10 +1137,11 @@ body[data-view="theatre"] .workspace,
 .voice-input {
   flex: 1;
   min-width: 0;
-  padding: 7px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--th-border);
-  background: rgba(8, 5, 10, 0.62);
+  padding: 8px 11px;
+  border-radius: 4px;
+  border: 1px solid rgba(214, 176, 116, 0.44);
+  background: linear-gradient(180deg, rgba(8, 5, 10, 0.92) 0%, rgba(16, 10, 16, 0.88) 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
   color: var(--th-ink);
   font: inherit;
   font-size: 12px;
@@ -1037,16 +1149,69 @@ body[data-view="theatre"] .workspace,
 .voice-input:focus {
   outline: none;
   border-color: var(--th-border-strong);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(242, 212, 158, 0.34);
 }
 .voice-send-btn {
   flex: none;
-  padding: 6px 12px;
+  padding: 6px 14px;
   color: var(--th-accent-bright);
   border-color: var(--th-border-strong);
 }
 
+@media (max-width: 760px) {
+  .theatre-voice-panel,
+  .theatre-popover {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    bottom: 74px;
+    max-height: calc(100% - 86px);
+    padding: 14px 14px 16px;
+    border-width: 18px;
+    border-image-width: 20px;
+  }
+}
+
 @media (max-width: 640px) {
-  .theatre-tray { width: calc(100vw - 12px); }
-  .whisper-plaque-btn { padding: 10px 26px; }
-  .theatre-voice-panel { left: 10px; right: 10px; width: auto; bottom: 76px; }
+  .theatre-hud {
+    width: calc(100vw - 12px);
+    bottom: 8px;
+  }
+  .whisper-plaque-btn {
+    border-width: 10px 42px;
+    border-image-width: 10px 42px;
+    padding: 3px 6px;
+  }
+  .theatre-tray {
+    width: calc(100vw - 12px);
+    aspect-ratio: auto;
+    min-height: 52px;
+    box-sizing: border-box;
+    padding: 4px 10px;
+    border-style: solid;
+    border-width: 8px 40px;
+    border-image: url("../assets/theatre-ui/dock_tray.webp?v=norose-v3") 22 190 22 190 fill / 8px 40px / 0 stretch;
+  }
+  .theatre-tray::before {
+    display: none;
+  }
+  .theatre-shell[data-lighting="moonlight"] .theatre-tray {
+    filter: brightness(0.90) contrast(1.04) drop-shadow(0 10px 24px rgba(4, 8, 20, 0.86));
+  }
+  .tray-coins {
+    position: relative;
+    inset: auto;
+    transform: none;
+    justify-content: space-around;
+    gap: 2px;
+  }
+  .coin-btn {
+    min-width: 38px;
+    min-height: 40px;
+  }
+  .coin-art {
+    width: 31px;
+    height: 31px;
+  }
 }

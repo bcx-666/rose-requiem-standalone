@@ -14,7 +14,23 @@
   const announcer = byId('room-announcement');
   const data = window.RoseRoomData;
   const timer = new data.SleepTimer();
-  const audio = window.RoseRoomAudio.create();
+  let active = false, visited = false, hints = false, rain = false, music = false, muted = false;
+  let speech = null, reveal = 0, clock = 0, sheetSession = null;
+  let storyAtmosphere = '', storyAudioSpeaking = false;
+  let voicePanelOpen = false, voiceState = 'idle', voiceMicActive = false, voiceSpeaking = false;
+  let voiceInterimUser = '', voiceInterimModel = '', voiceStatusDetail = '';
+  let voiceClearArmed = false, voiceClearTimer = 0;
+  const audio = window.RoseRoomAudio.create({
+    onPlaybackError() {
+      if (!music) return;
+      music = false;
+      updateSound();
+      if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('rose:music-state', { detail: { playing: false } }));
+      }
+      announce('留声机音频未能播放，请稍后再试。');
+    }
+  });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const live2d = window.RoseLive2DPortrait?.create?.(portrait, {
     baseUrl: window.RoseCharacterPack?.live2dBase?.() || 'assets/character-restricted/live2d/',
@@ -41,12 +57,6 @@
       };
     }
   });
-  let active = false, visited = false, hints = false, rain = false, music = false, muted = false;
-  let speech = null, reveal = 0, clock = 0, sheetSession = null;
-  let storyAtmosphere = '', storyAudioSpeaking = false;
-  let voicePanelOpen = false, voiceState = 'idle', voiceMicActive = false, voiceSpeaking = false;
-  let voiceInterimUser = '', voiceInterimModel = '', voiceStatusDetail = '';
-  let voiceClearArmed = false, voiceClearTimer = 0;
 
   function announce(message) {
     if (announcer && message) announcer.textContent = message;
@@ -211,7 +221,7 @@
     audio.setSleep?.(timer.active);
     audio.setMuted?.(timer.active && muted);
     audio.setMusic?.(playingMusic);
-    audio.setActive?.(active || playingMusic);
+    audio.setActive?.(active || timer.active || playingMusic);
     movement.setMusic?.(playingMusic);
     const ambient = byId('room-ambient');
     ambient.title = timer.active ? '助眠环境音' : '雨声';
@@ -228,7 +238,11 @@
     if (music && !timer.active) audio.setActive?.(true);
     audio.unlock?.();
     updateSound();
-    return music && !timer.active;
+    const playing = Boolean(music && !timer.active);
+    if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('rose:music-state', { detail: { playing } }));
+    }
+    return playing;
   }
   function syncSleep() {
     page.classList.toggle('is-sleeping', timer.active);
@@ -241,6 +255,7 @@
   }
   function wake(finished = false) {
     timer.exit();
+    timer.save?.();
     clearInterval(clock);
     syncSleep();
     if (finished && !muted) audio.chime();
@@ -255,10 +270,11 @@
   function startClock() {
     clearInterval(clock);
     countdown();
-    if (active && timer.active) clock = setInterval(countdown, 500);
+    if (timer.active) clock = setInterval(countdown, 500);
   }
   function goodnight() {
     timer.enter();
+    timer.save?.();
     muted = false;
     page.querySelectorAll('[data-minutes]').forEach(button => button.setAttribute('aria-pressed', 'false'));
     syncSleep();
@@ -410,6 +426,7 @@
   for (const button of page.querySelectorAll('[data-minutes]')) {
     button.onclick = () => {
       if (!timer.start(Number(button.dataset.minutes))) return;
+      timer.save?.();
       page.querySelectorAll('[data-minutes]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       countdown();
     };
@@ -536,6 +553,10 @@
         if (timer.active) wake(false);
         return { ok: true, label: '退出晚安助眠', detail: '已轻声唤醒并掀开床幔', state: getRoomStateSnapshot() };
       }
+      if (story.active) {
+        return { ok: false, label: '晚安助眠', detail: '请先合上书卷再进入晚安助眠。' };
+      }
+      closeSheet(false);
       if (!timer.active) {
         timer.enter();
         muted = false;
@@ -545,17 +566,23 @@
       const mins = Number(args.minutes);
       if ([15, 30, 45].includes(mins)) {
         timer.start(mins);
+        timer.save?.();
         page.querySelectorAll('[data-minutes]').forEach(btn => {
           btn.setAttribute('aria-pressed', String(Number(btn.dataset.minutes) === mins));
         });
         countdown();
         return { ok: true, label: `晚安助眠 · ${mins} 分钟`, detail: `已调暗炉灯并定时 ${mins} 分钟`, state: getRoomStateSnapshot() };
       }
+      timer.save?.();
+      page.querySelectorAll('[data-minutes]').forEach(btn => btn.setAttribute('aria-pressed', 'false'));
       return { ok: true, label: '开启晚安助眠', detail: '已调暗炉灯进入晚安助眠模式', state: getRoomStateSnapshot() };
     }
 
     if (name === 'sanctuary_prop') {
       const prop = args.prop || 'fireplace';
+      if (!active || timer.active || story.active) {
+        return { ok: false, label: '私房物件互动', detail: '当前处于助眠或剧场状态，请先醒来或合上书卷。' };
+      }
       audio.unlock?.();
       if (prop === 'fireplace') {
         movement.spark();
@@ -567,11 +594,11 @@
         return { ok: true, label: '抽取今日玫瑰签', detail: '已展开今日玫瑰签匣', state: getRoomStateSnapshot() };
       }
       if (prop === 'tea') {
-        if (active && !timer.active) interact('tea');
+        interact('tea');
         return { ok: true, label: '准备炉夜茶歇', detail: '已打开炉夜茶歇席', state: getRoomStateSnapshot() };
       }
       if (prop === 'gramophone') {
-        if (active && !timer.active) interact('gramophone');
+        interact('gramophone');
         return { ok: true, label: '查看黄铜留声机', detail: '已打开留声机面板', state: getRoomStateSnapshot() };
       }
       if (prop === 'bookshelf') {
@@ -634,7 +661,10 @@
       },
       onTranscript(text, meta = {}) {
         voiceInterimModel = meta.final ? '' : (text || '');
-        if (active && text && meta.final && !voicePanelOpen) talk(text);
+        if (active && text && meta.final && !voicePanelOpen) {
+          if (!story.active && !sheet.open && !timer.active) talk(text);
+          else announce(text);
+        }
         renderVoiceMemory();
       },
       onActionExecuted() {
@@ -792,10 +822,21 @@
     if (voicePanelOpen) {
       stopStoryVoice();
       ensureVoiceSession();
-      cancelSpeech();
-      syncVoiceUI();
+      if (story.active) {
+        if (speech && speech.lines?.length) {
+          if (!voiceSpeaking && !storyAudioSpeaking) live2d?.setSpeaking?.(false);
+          clearTimeout(reveal);
+          while (speech.lines.length > 1) speech.lines.shift();
+          line.textContent = speech.lines[0];
+          speech.offset = line.textContent.length;
+          lineComplete();
+        }
+      } else {
+        cancelSpeech();
+      }
       renderVoiceMemory();
     }
+    syncVoiceUI();
     syncLayers();
   }
 
@@ -923,6 +964,16 @@
   });
 
   ensureVoiceSession();
+  if (timer.restore?.()) {
+    muted = false;
+    if (timer.minutes) {
+      page.querySelectorAll('[data-minutes]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(Number(btn.dataset.minutes) === timer.minutes));
+      });
+    }
+    syncSleep();
+    startClock();
+  }
   syncVoiceUI();
   renderVoiceMemory();
 
@@ -956,12 +1007,12 @@
       page.classList.toggle('is-paused', !active);
       live2d?.setActive?.(active);
       movement.setActive(active);
-      audio.setActive(active || (music && !timer.active));
+      audio.setActive(active || timer.active || (music && !timer.active));
       if (!active) {
         stopStoryVoice();
         voiceSession?.disconnect?.();
         if (voicePanelOpen) setVoicePanelOpen(false);
-        clearInterval(clock);
+        if (!timer.active) clearInterval(clock);
         live2d?.setSpeaking?.(false);
         clearTimeout(reveal);
         return;

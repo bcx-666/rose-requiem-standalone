@@ -217,7 +217,7 @@
       };
     }
 
-    const fortune = readLatestFortune(store);
+    const fortune = readLatestFortune(store, options.now);
     const chronicleNotes = filterChronicleNotes(options.chronicleNotes);
 
     return {

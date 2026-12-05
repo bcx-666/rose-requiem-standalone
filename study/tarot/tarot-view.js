@@ -499,10 +499,15 @@
       drawBursts(stamp);
     }
 
+    function clearCanvas() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
     function loop(stamp) {
       if (!active || document.hidden || isReduced()) {
         rafId = 0;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        clearCanvas();
         return;
       }
       if (stamp - lastStamp >= 16) {
@@ -518,7 +523,7 @@
       } else {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        clearCanvas();
       }
     }
 
@@ -577,6 +582,7 @@
     }
 
     motion?.addEventListener?.('change', sync);
+    document?.addEventListener?.('visibilitychange', sync);
 
     return {
       setActive(next) {
@@ -595,6 +601,7 @@
         rafId = 0;
         observer?.disconnect();
         motion?.removeEventListener?.('change', sync);
+        document?.removeEventListener?.('visibilitychange', sync);
       }
     };
   }
@@ -658,7 +665,7 @@
           <img src="${ASSET_ROOT}tarot_astrolabe_ring.webp" alt="">
         </div>
 
-        <main class="tarot-theaters">
+        <div class="tarot-theaters">
           <section class="tarot-stage" aria-label="烛光牌桌">
             <div class="tarot-deck-altar">
               <div class="tarot-altar-ring-wrap" aria-hidden="true">
@@ -789,7 +796,7 @@
               <p class="tarot-action-status" role="status" aria-live="polite"></p>
             </section>
           </section>
-        </main>
+        </div>
 
         <dialog class="tarot-archive" aria-labelledby="tarot-archive-heading">
           <span class="tarot-ornate-frame" aria-hidden="true"></span>
@@ -1346,6 +1353,30 @@
       spreadStrip.querySelector('button')?.focus();
     }
 
+    function buildOfflineDeepReading(selected) {
+      if (!selected) return '';
+      const dark = selected.persona === 'dark';
+      const lead = selected.question
+        ? (dark
+          ? `关于「${selected.question}」，${selected.spreadTitle}已经把暗处的纹路铺在台面上。`
+          : `循着你默念的「${selected.question}」，${selected.spreadTitle}铺开的各席彼此呼应。`)
+        : (dark
+          ? `无题而启的${selected.spreadTitle}，往往映出此刻最不肯妥协的那一面。`
+          : `未落成句的心意已收进这局${selected.spreadTitle}，且看牌面如何作答。`);
+      const seatLines = selected.cards.map(item => {
+        const keywords = Array.isArray(item.keywords) && item.keywords.length
+          ? `（关键词：${item.keywords.slice(0, 3).join(' · ')}）`
+          : '';
+        const body = item.interpretation || item.voice || item.meaning || '';
+        return `「${item.position}」落定${item.card.zhName}${item.orientation}${keywords}：${body}`;
+      }).join('\n');
+      const closingQuote = selected.quote
+        ? `箴言：「${selected.quote}」`
+        : (selected.closing || (dark ? '先守住眼前能握稳的一端，余下的静候潮退。' : '不妨先顺着最明晰的一处微光慢慢落子。'));
+      const tail = [selected.summary || '', closingQuote].filter(Boolean).join('\n');
+      return [lead, seatLines, tail.trim()].filter(Boolean).join('\n\n');
+    }
+
     async function seekDeeper() {
       const selected = reading;
       const controller = new AbortController();
@@ -1360,7 +1391,22 @@
         const config = await room?.readAIConfig?.();
         if (controller.signal.aborted) return;
         if (!config) {
-          actionStatus.textContent = '深度解牌需要在 Settings 启用一份模型配置（可前往「案前追问」体验离线互动）。';
+          const offlineText = buildOfflineDeepReading(selected);
+          deepBox.hidden = false;
+          deepPara.textContent = '';
+          const reply = manorAI?.streamOfflineText
+            ? await manorAI.streamOfflineText(offlineText, {
+              signal: controller.signal,
+              onDelta(_, full) {
+                if (!controller.signal.aborted && reading === selected) deepPara.textContent = full;
+              }
+            })
+            : offlineText;
+          if (controller.signal.aborted) return;
+          selected.deepReading = reply || offlineText;
+          deepPara.textContent = selected.deepReading;
+          engine.saveReading(selected);
+          actionStatus.textContent = '已为你呈上离线牌阵深读（可在 Settings 配置 AI 模型以解锁实时长卷手写）。';
           modelLink.hidden = false;
           return;
         }
@@ -1387,7 +1433,15 @@
         engine.saveReading(selected);
         actionStatus.textContent = '玫瑰之女已落笔解牌。';
       } catch {
-        if (!controller.signal.aborted) actionStatus.textContent = '深度解牌未能送达，请核对模型配置后重试。';
+        if (!controller.signal.aborted) {
+          const offlineText = buildOfflineDeepReading(selected);
+          deepBox.hidden = false;
+          deepPara.textContent = offlineText;
+          selected.deepReading = offlineText;
+          engine.saveReading(selected);
+          actionStatus.textContent = '实时模型暂未连通，已自动切换为离线牌阵深读。';
+          modelLink.hidden = false;
+        }
       } finally {
         if (request === controller) {
           request = null;

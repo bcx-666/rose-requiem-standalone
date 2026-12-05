@@ -234,3 +234,116 @@ test('RoseRequiemDB auto-upgrades stores and supports AI config, chronicle posts
   assert.equal((await data.listAIConfigs(idb)).length, 1);
   assert.equal((await data.listChroniclePosts(idb)).length, 0);
 });
+
+test('exportBackup strips voice API keys unless requested, rejects DB errors, and inspectBackup/importBackup enforce strict validation', async () => {
+  const idb = createMockIDBFactory({
+    apiConfigs: [{
+      id: 'cfg_1',
+      provider: 'gemini',
+      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+      model: 'gemini-4-hydrogen',
+      apiKey: 'secret-db-key'
+    }],
+    posts: [{ id: 'note_1', title: '夜雨手记', content: '窗外微雨。', locked: false }],
+    memories: []
+  });
+
+  const backing = new Map([
+    ['rose_requiem_room_v1/voice/config', JSON.stringify({
+      provider: 'gemini-live',
+      apiKey: 'AIza-voice-secret',
+      apiKeys: { 'gemini-live': 'AIza-voice-secret', 'openai-realtime': 'sk-voice-secret' },
+      voiceName: 'Aoede'
+    })],
+    ['rose_requiem_room_v1/fortune/2026-12-04', '铜壶初沸']
+  ]);
+  const storage = {
+    get length() { return backing.size; },
+    key: i => [...backing.keys()][i] ?? null,
+    getItem: k => backing.get(k) ?? null,
+    setItem: (k, v) => backing.set(k, String(v))
+  };
+
+  const safeBackup = await data.exportBackup({ includeApiKeys: false }, idb, storage);
+  assert.equal(safeBackup.db.apiConfigs.length, 0);
+  const safeVoice = JSON.parse(safeBackup.local['rose_requiem_room_v1/voice/config']);
+  assert.equal(safeVoice.apiKey, '');
+  assert.equal(safeVoice.apiKeys, undefined);
+  assert.equal(safeVoice.voiceName, 'Aoede');
+
+  const fullBackup = await data.exportBackup({ includeApiKeys: true }, idb, storage);
+  assert.equal(fullBackup.db.apiConfigs.length, 1);
+  const fullVoice = JSON.parse(fullBackup.local['rose_requiem_room_v1/voice/config']);
+  assert.equal(fullVoice.apiKey, 'AIza-voice-secret');
+  assert.equal(fullVoice.apiKeys['openai-realtime'], 'sk-voice-secret');
+
+  // Unparseable voice config string must be dropped rather than leaked when includeApiKeys is false
+  const corruptBacking = new Map([['rose_requiem_room_v1/voice/config', '{broken-secret-raw']]);
+  const corruptStorage = {
+    get length() { return corruptBacking.size; },
+    key: i => [...corruptBacking.keys()][i] ?? null,
+    getItem: k => corruptBacking.get(k) ?? null,
+    setItem: (k, v) => corruptBacking.set(k, String(v))
+  };
+  const corruptSafeBackup = await data.exportBackup({ includeApiKeys: false }, idb, corruptStorage);
+  assert.equal(corruptSafeBackup.local['rose_requiem_room_v1/voice/config'], undefined);
+
+  // IndexedDB failure must reject export rather than silently exporting empty data
+  const brokenIdb = {
+    open() {
+      const req = {};
+      queueMicrotask(() => req.onerror?.());
+      return req;
+    }
+  };
+  await assert.rejects(
+    data.exportBackup({ includeApiKeys: false }, brokenIdb, storage),
+    /导出已中止/
+  );
+
+  // inspectBackup detects keys and reports counts
+  const inspection = data.inspectBackup(JSON.stringify(fullBackup));
+  assert.equal(inspection.hasApiKeys, true);
+  assert.equal(inspection.hasVoiceApiKey, true);
+  assert.deepEqual(inspection.counts, { posts: 1, memories: 0, apiConfigs: 1, localKeys: 2 });
+
+  // importBackup({ includeApiKeys: false }) omits apiConfigs and strips voice keys
+  const targetIdb = createMockIDBFactory({ apiConfigs: [], posts: [], memories: [] });
+  const targetMap = new Map();
+  const targetStorage = {
+    get length() { return targetMap.size; },
+    key: i => [...targetMap.keys()][i] ?? null,
+    getItem: k => targetMap.get(k) ?? null,
+    setItem: (k, v) => targetMap.set(k, String(v))
+  };
+  const noKeyCounts = await data.importBackup(JSON.stringify(fullBackup), targetIdb, targetStorage, { includeApiKeys: false });
+  assert.equal(noKeyCounts.apiConfigs, 0);
+  assert.equal(noKeyCounts.posts, 1);
+  assert.equal((await data.listAIConfigs(targetIdb)).length, 0);
+  const importedVoice = JSON.parse(targetMap.get('rose_requiem_room_v1/voice/config'));
+  assert.equal(importedVoice.apiKey, '');
+  assert.equal(importedVoice.apiKeys, undefined);
+
+  // Validation rejects invalid app, future schemaVersion, oversized input, and unsafe endpoints
+  await assert.rejects(data.importBackup(JSON.stringify({ app: 'OtherApp', db: {} })), /有效的 Rose Requiem/);
+  await assert.rejects(data.importBackup(JSON.stringify({ app: 'RoseRequiem', schemaVersion: 99, db: {} })), /版本高于/);
+  assert.throws(() => data.inspectBackup('x'.repeat(10 * 1024 * 1024 + 1)), /过大/);
+
+  const badEndpointPayload = {
+    app: 'RoseRequiem',
+    schemaVersion: 1,
+    db: {
+      posts: [],
+      memories: [],
+      apiConfigs: [{
+        id: 'evil_1',
+        endpoint: 'javascript:alert(1)',
+        apiKey: 'k',
+        model: 'm'
+      }]
+    },
+    local: {}
+  };
+  const unsafeRes = data.inspectBackup(badEndpointPayload);
+  assert.equal(unsafeRes.counts.apiConfigs, 0);
+});

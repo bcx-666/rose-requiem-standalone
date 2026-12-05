@@ -488,3 +488,64 @@ test('storybook automatically narrates acts, stops on transition/exit, toggles a
   ctrl.exit();
   assert.ok(stopCount > stopsBeforeExit);
 });
+
+test('free-text submission exits a deep story graph cleanly up to 12 acts and offlineAct clamps chapter depth', async () => {
+  const graphPayload = {
+    title: '暴雨夜的长廊',
+    start: 'g1',
+    nodes: {
+      g1: { narration: '第一幕。', mood: 'curious', atmosphere: 'rain', choices: [{ label: '继续前进', next: 'g2' }] },
+      g2: { narration: '第二幕。', mood: 'neutral', atmosphere: 'rain', choices: [{ label: '推开铜门', next: 'g3' }] },
+      g3: { narration: '第三幕。', mood: 'gentle', atmosphere: 'hearth', choices: [{ label: '走上阶梯', next: 'g4' }] },
+      g4: { narration: '第四幕。', mood: 'curious', atmosphere: 'moon', choices: [{ label: '点亮烛台', next: 'g5' }] },
+      g5: { narration: '第五幕。', mood: 'neutral', atmosphere: 'hearth', choices: [{ label: '靠近窗台', next: 'g6' }] },
+      g6: { narration: '第六幕。', mood: 'gentle', atmosphere: 'moon', choices: [{ label: '拨开帷幕', next: 'end' }] },
+      end: { narration: '终幕。', mood: 'sleepy', atmosphere: 'hearth', isEnding: true, endingTitle: '廊尽之处', quote: '灯始终亮着。' }
+    }
+  };
+  let aiCalls = 0;
+  const ui = theaterFixture({
+    readAIConfig: async () => ({ endpoint: 'https://example.test', apiKey: 'k', model: 'm', format: 'openai' }),
+    requestStoryGraph: async () => JSON.stringify(graphPayload),
+    requestScene: async () => {
+      aiCalls++;
+      return JSON.stringify({
+        narration: `自由续写第 ${aiCalls} 幕。`,
+        mood: 'gentle',
+        atmosphere: 'moon',
+        choices: ['继续追问', '先听雨声']
+      });
+    }
+  });
+  ui.controller.setup();
+  await settle();
+  for (let i = 0; i < 5; i++) {
+    ui.nodes['story-choices'].children[0].onclick();
+  }
+  const beforeFree = story.loadSession(ui.local);
+  assert.equal(beforeFree.acts.length, 6);
+  assert.ok(beforeFree.graph);
+
+  ui.input.value = '我想先问问墙上的画';
+  ui.form.onsubmit({ preventDefault() {} });
+  await settle();
+
+  const afterFree = story.loadSession(ui.local);
+  assert.equal(aiCalls, 1);
+  assert.equal(afterFree.graph, null);
+  assert.equal(afterFree.acts.length, 7);
+  assert.equal(afterFree.target, 7);
+  assert.equal(story.saveSession(afterFree, ui.local), true);
+  assert.equal(story.loadSession(ui.local)?.acts.length, 7);
+
+  const deepAI = {
+    ...afterFree,
+    acts: Array.from({ length: 10 }, (_, idx) => ({ ...afterFree.acts[0], response: `步骤${idx}` })),
+    target: 11
+  };
+  assert.equal(story.saveSession(deepAI, ui.local), true);
+  const fallen = story.fallback(deepAI, '继续倾听');
+  assert.equal(fallen.acts.length, 11);
+  assert.equal(typeof fallen.acts.at(-1).narration, 'string');
+  assert.ok(fallen.acts.at(-1).narration.length > 0);
+});

@@ -112,7 +112,8 @@
       springs = springs.map((s, i) => reduced ? {position: 0, velocity: 0} : stepSpring(s, targets[i], dt, 38 + i * 5, i === 3 ? 8 : 11));
       [pose.bonnet, pose.hair, pose.tassel, pose.pendant] = springs.map(s => s.position);
       const clip = !reduced && active && visible && mood !== 'sleepy' && sampleClip ? sampleClip() : null;
-      const clipWeight = clip && clip.weight > 0 ? clamp(clip.weight) : 0;
+      const rawClipWeight = clip && clip.weight > 0 ? clamp(clip.weight) : 0;
+      const clipWeight = rawClipWeight * clamp(1 - pose.mouthOpen * 2.4);
       if (clipWeight > 0 && clip.video) {
         const damp = 1 - clipWeight;
         render({
@@ -587,7 +588,7 @@
       if (!video || typeof video.play !== 'function' || typeof video.addEventListener !== 'function') return null;
       video.muted = true;
       video.playsInline = true;
-      video.preload = 'auto';
+      video.preload = 'metadata';
       video.crossOrigin = 'anonymous';
       video.src = baseUrl + spec.file;
       const clearIfActive = () => { if (current?.video === video) current = null; };
@@ -596,7 +597,6 @@
       videos.set(name, video);
       return video;
     }
-    for (const name of names) ensureVideo(name);
     return {
       has: name => Object.hasOwn(specs, name),
       play(name) {

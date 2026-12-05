@@ -4,6 +4,9 @@
 
 站点采用纯静态原生前端构建，**无后端依赖、无外部 CDN 外链、无构建工具链**，全部中英文字体、美术、音视频资源与天文解算库均已本地打包。所有用户手记、夜话书签、占卜/星象卷宗、房间进度及模型配置均保存于本地浏览器。
 
+> [!NOTE]
+> 本项目为个人兴趣驱动的实验性前端作品（含 AI 辅助编码与美术/音视频创作），以「独立可跑、氛围完整、好玩有趣」为首要目标，而非面向生产的工业级框架或商业成品。代码组织、多端适配与部分细节仍有继续打磨的空间，欢迎友善的建议、Issue 与 PR，感谢多一份包容。
+
 <p align="center">
   <img src="docs/screenshots/01-cover.webp" alt="Rose Requiem 4K 怀表封面实机预览" width="100%">
   <br>
@@ -208,3 +211,22 @@ python -m unittest discover -s tests -p "test_*.py" -v
    rm -rf study/assets/character-restricted
    ```
 2. 准备你自己的商用合规角色立绘、Q 版图集、姿势表、Live2D 拆分件与剧场视频，并在 [study/room-sanctuary/character-pack.js](study/room-sanctuary/character-pack.js) 中统一替换路径（同时更新 [study/index.html](study/index.html) 中 `#room-portrait` 的初始 `src` 以及 `study/theatre/` 中的角色资源配置，并注意不要分发含受限角色形象的演示截图）。
+
+---
+
+## 项目说明与已知局限
+
+为避免不必要的预期落差，以下几点提前说明：
+
+- **个人兴趣与实验定位**：本项目是个人业余时间探索原生前端（零框架、WebGL、WebAudio、客户端天文计算与实时语音协议）的兴趣作品，不追求企业级工程规范或极致性能，也不承诺长期维护与 SLA。
+- **AI 辅助创作透明披露**：部分代码迭代、场景/角色视觉素材、剧场视频片段及留声机音频均借助了 AI 工具辅助生成，并经过人工筛选、抠图、合成与调校（详情见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)），局部衔接与细节难免存在不完美之处。
+- **设备与浏览器适配边界**：视觉排版与动效主要围绕桌面端现代 Chromium / Edge 浏览器（16:9 宽屏）调校；在移动端小屏、低配集显设备或非标准浏览器中，可能出现布局偏差、动画掉帧、WebGL 或麦克风/语音接口不可用的情况。
+- **娱乐体验声明**：塔罗馆、玫瑰签匣与黄铜星象台的所有推演文案仅供氛围体验与娱乐参考，不构成任何现实建议；如自行接入第三方 AI / 语音 API，相关费用与合规责任由使用者自行承担。
+- **欢迎理性交流**：个人精力与技术水平有限，代码里或许还藏着不够优雅的写法或边缘问题。如果你愿意指出 Bug、提出改进思路或提交 PR，万分感谢；也恳请对个人业余创作保持友善与克制。
+
+---
+
+## 致谢与灵感来源
+
+- **特别致谢 [Sui-IB/InternalBeyond](https://github.com/Sui-IB/InternalBeyond)**：本项目的创作契机与整体交互美学深受 [InternalBeyond](https://github.com/Sui-IB/InternalBeyond) 的启发，衷心感谢原作者带来的精彩构想与创作灵感。*（注：Rose Requiem 为独立编写实现的静态前端项目，与原项目无官方隶属或代码耦合关系。）*
+- 感谢 [astronomy-engine](https://github.com/cosinekitty/astronomy) 作者 Don Cross，以及 Cormorant Garamond、Great Vibes、Spectral、Raleway、霞鹜文楷（LXGW WenKai）、思源宋体（Noto Serif SC）等 SIL OFL 开源字体作者，为离线原生 Web 项目提供了可靠的基础支持。

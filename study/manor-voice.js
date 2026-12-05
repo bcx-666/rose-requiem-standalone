@@ -84,23 +84,6 @@
       requiresKey: true,
       hint: '适用于单轮对话播报，可结合站点 AI 文本接口与本地语音识别实现完整语音互动。',
     },
-    'feiyu-local': {
-      id: 'feiyu-local',
-      label: '肥鱼本地 TTS (WSL CUDA · 免费原声)',
-      transport: 'http',
-      endpoint: 'http://127.0.0.1:9880/v1/audio/speech',
-      model: 'feiyu-cosyvoice3',
-      models: [
-        { id: 'feiyu-cosyvoice3', label: 'Feiyu CosyVoice3 (本地 CUDA 常驻)', hint: '原版肥鱼声库 · 零费用' },
-      ],
-      voiceName: 'gentle',
-      voices: [
-        { id: 'gentle', label: 'Gentle · 肥鱼温柔声线（推荐故事书）' },
-        { id: 'cute', label: 'Cute · 肥鱼可爱声线（活泼日常）' },
-      ],
-      requiresKey: false,
-      hint: '直连本机 WSL 肥鱼 CosyVoice3 常驻推理服务（默认 127.0.0.1:9880），免 API Key、支持温柔 / 可爱双声线与故事书自动朗读。',
-    },
     'browser-speech': {
       id: 'browser-speech',
       label: '浏览器本地语音 (离线零配置)',
@@ -371,11 +354,14 @@
 
   function normalizeConfig(raw) {
     const input = raw && typeof raw === 'object' ? raw : {};
-    const providerId = Object.prototype.hasOwnProperty.call(VOICE_PROVIDERS, input.provider)
+    const hasInputProvider = typeof input.provider === 'string' && input.provider.trim() !== '';
+    const knownProvider = Object.prototype.hasOwnProperty.call(VOICE_PROVIDERS, input.provider);
+    const fellBackFromUnknown = hasInputProvider && !knownProvider;
+    const providerId = knownProvider
       ? input.provider
       : DEFAULT_CONFIG.provider;
     const preset = VOICE_PROVIDERS[providerId];
-    const rawEndpoint = safeText(input.endpoint, 500);
+    const rawEndpoint = fellBackFromUnknown ? '' : safeText(input.endpoint, 500);
     const endpointValidForTransport = preset.transport === 'websocket'
       ? /^wss?:\/\//i.test(rawEndpoint)
       : (preset.transport === 'http' ? /^https?:\/\//i.test(rawEndpoint) : Boolean(rawEndpoint));
@@ -400,10 +386,10 @@
     return {
       provider: providerId,
       endpoint: endpointValidForTransport ? rawEndpoint : preset.endpoint,
-      model: safeText(input.model, 120) || preset.model,
+      model: (fellBackFromUnknown ? '' : safeText(input.model, 120)) || preset.model,
       apiKey,
       apiKeys,
-      voiceName: safeText(input.voiceName, 60) || preset.voiceName,
+      voiceName: (fellBackFromUnknown ? '' : safeText(input.voiceName, 60)) || preset.voiceName,
       vadMode: input.vadMode === 'push-to-talk' ? 'push-to-talk' : 'auto',
       enabledSanctuary: typeof input.enabledSanctuary === 'boolean' ? input.enabledSanctuary : true,
       enabledTheatre: typeof input.enabledTheatre === 'boolean' ? input.enabledTheatre : true,
@@ -1091,8 +1077,8 @@
     const cfg = normalizeConfig(candidate);
     const preset = VOICE_PROVIDERS[cfg.provider];
     if (!preset) return { ok: false, models: [], message: '未知的语音接口协议。' };
-    if (cfg.provider === 'browser-speech' || cfg.provider === 'feiyu-local') {
-      return { ok: true, models: preset.models || [], message: cfg.provider === 'feiyu-local' ? '肥鱼本地 TTS 已使用本机 CosyVoice3 预设模型。' : '本地浏览器语音无需远端拉取模型。' };
+    if (cfg.provider === 'browser-speech') {
+      return { ok: true, models: preset.models || [], message: '本地浏览器语音无需远端拉取模型。' };
     }
     if (!cfg.apiKey) {
       return { ok: false, models: preset.models || [], message: '请先填写 API Key 再拉取可用模型列表。' };
@@ -1445,33 +1431,6 @@
         latencyMs: Date.now() - started,
         message: `OpenAI Realtime 配置格式已校验通过（模型 ${cfg.model} · 音色 ${cfg.voiceName}；支持工具指令与实时音频）。`,
       };
-    }
-
-    if (cfg.provider === 'feiyu-local') {
-      const started = Date.now();
-      try {
-        const parsed = new URL(cfg.endpoint);
-        const healthUrl = `${parsed.origin}/health`;
-        const res = await fetch(healthUrl, { method: 'GET' });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.status !== 'ok') {
-          const detail = data.status === 'loading'
-            ? '肥鱼本地模型正在加载显存，请等待数秒后重试。'
-            : `服务返回 HTTP ${res.status}${data.error ? `（${data.error}）` : ''}。`;
-          return { ok: false, message: detail };
-        }
-        const styles = Array.isArray(data.styles) && data.styles.length ? data.styles.join(' / ') : 'gentle / cute';
-        return {
-          ok: true,
-          latencyMs: Date.now() - started,
-          message: `肥鱼本地 TTS 已就绪（${Date.now() - started}ms · ${data.cuda ? 'CUDA 加速' : 'CPU'} · 可用声线 ${styles}）。`,
-        };
-      } catch (err) {
-        return {
-          ok: false,
-          message: `无法连接本地肥鱼 TTS（${cfg.endpoint}）：${err?.message || '请确认 WSL 肥鱼服务已在 9880 端口运行。'}`,
-        };
-      }
     }
 
     if (cfg.provider === 'custom-tts') {
@@ -1939,28 +1898,6 @@
               return await playEncodedAudio(entry.buffer, entry.mimeType, playOpts, registerCancel);
             }
           } catch {}
-        }
-        if (cancelled) return false;
-        if (allowFallback) {
-          return await speakWithBrowserSpeech(clean, cfg, playOpts, registerCancel);
-        }
-        return false;
-      }
-
-      if (cfg.provider === 'feiyu-local') {
-        if (typeof globalThis.fetch === 'function') {
-          const voiceStyle = cfg.voiceName === 'cute' ? 'cute' : 'gentle';
-          const mood = typeof options.mood === 'string' ? options.mood.toLowerCase() : 'neutral';
-          const speed = mood === 'sleepy' ? 0.92 : (mood === 'curious' ? 1.03 : 1.0);
-          const styleTag = voiceStyle === 'cute' ? '可爱' : '温柔';
-          options.onEngine?.('feiyu-local', `肥鱼本地 TTS · ${styleTag}`);
-          const entry = await synthesizeOpenAiStyleTts(
-            cfg.endpoint, cfg.model || 'feiyu-cosyvoice3', voiceStyle, '', clean, '', ctrl?.signal, { speed }
-          );
-          if (cancelled) return false;
-          if (entry) {
-            return await playEncodedAudio(entry.buffer, entry.mimeType || 'audio/wav', playOpts, registerCancel);
-          }
         }
         if (cancelled) return false;
         if (allowFallback) {
@@ -2547,7 +2484,7 @@
       const cfg = getConfig();
       disconnect();
 
-      if (cfg.provider === 'browser-speech' || cfg.provider === 'custom-tts' || cfg.provider === 'feiyu-local') {
+      if (cfg.provider === 'browser-speech' || cfg.provider === 'custom-tts') {
         activeProvider = cfg.provider;
         setState('connected', `${VOICE_PROVIDERS[cfg.provider].label} 已就绪`);
         options.onMemoryChange?.(getMemory(scope));
@@ -2609,7 +2546,7 @@
     async function startMic() {
       if (micActive) return true;
       if (micStartPromise) return micStartPromise;
-      if (activeProvider === 'browser-speech' || activeProvider === 'custom-tts' || activeProvider === 'feiyu-local') {
+      if (activeProvider === 'browser-speech' || activeProvider === 'custom-tts') {
         return startLocalSpeechRecognition();
       }
       if (!ws || ws.readyState !== 1) return false;
@@ -2866,7 +2803,7 @@
         return true;
       }
 
-      if (state !== 'connected' && (cfg.provider === 'browser-speech' || cfg.provider === 'custom-tts' || cfg.provider === 'feiyu-local')) {
+      if (state !== 'connected' && (cfg.provider === 'browser-speech' || cfg.provider === 'custom-tts')) {
         const ok = await connect();
         if (!ok) return false;
       }

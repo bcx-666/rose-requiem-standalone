@@ -463,81 +463,8 @@ test('storybook TTS builds Gemini 3.8 Interactions payload, caches audio, falls 
   }
 });
 
-test('feiyu-local provider validates without API key, checks /health, and speaks via local WAV endpoint', async t => {
+test('per-provider API key isolation prevents key leakage across providers and unknown legacy providers fall back cleanly', async () => {
   const prevStorage = globalThis.localStorage;
-  const prevAudio = globalThis.Audio;
-  const prevCreateUrl = URL.createObjectURL;
-  const prevRevokeUrl = URL.revokeObjectURL;
-  globalThis.localStorage = createMemoryStorage();
-
-  try {
-    voice.saveConfig({
-      provider: 'feiyu-local',
-      voiceName: 'gentle',
-      apiKey: '',
-    });
-    const avail = voice.getScopeAvailability('sanctuary');
-    assert.equal(avail.ready, true);
-    assert.equal(avail.provider, 'feiyu-local');
-
-    const calls = [];
-    t.mock.method(globalThis, 'fetch', async (url, init) => {
-      calls.push({ url, method: init?.method || 'GET', body: init?.body ? JSON.parse(init.body) : null });
-      if (String(url).endsWith('/health')) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ status: 'ok', cuda: true, styles: ['gentle', 'cute'] }),
-        };
-      }
-      return {
-        ok: true,
-        status: 200,
-        headers: { get: () => 'audio/wav' },
-        arrayBuffer: async () => new Uint8Array([82, 73, 70, 70]).buffer,
-      };
-    });
-
-    const health = await voice.testConnection(voice.getConfig());
-    assert.equal(health.ok, true);
-    assert.match(health.message, /CUDA 加速/);
-
-    URL.createObjectURL = () => 'blob:mock-feiyu-wav';
-    URL.revokeObjectURL = () => {};
-    globalThis.Audio = class MockAudio {
-      constructor() { this.volume = 1; }
-      play() {
-        queueMicrotask(() => { this.onplay?.(); this.onended?.(); });
-        return Promise.resolve();
-      }
-      pause() {}
-    };
-
-    const engines = [];
-    const ok = await voice.speakText('壁炉里的火还暖着，我陪你听一会儿雨。', {
-      scope: 'sanctuary',
-      mood: 'sleepy',
-      onEngine: (_id, label) => engines.push(label),
-    });
-    assert.equal(ok, true);
-    const speechCall = calls.find(c => c.url.endsWith('/v1/audio/speech'));
-    assert.equal(speechCall.body.voice, 'gentle');
-    assert.equal(speechCall.body.speed, 0.92);
-    assert.ok(engines.some(l => /肥鱼本地 TTS.*温柔/.test(l)));
-  } finally {
-    voice.stopSpeaking();
-    globalThis.localStorage = prevStorage;
-    globalThis.Audio = prevAudio;
-    URL.createObjectURL = prevCreateUrl;
-    URL.revokeObjectURL = prevRevokeUrl;
-  }
-});
-
-test('per-provider API key isolation prevents key leakage across providers and clearCredentials wipes all keys', async t => {
-  const prevStorage = globalThis.localStorage;
-  const prevAudio = globalThis.Audio;
-  const prevCreateUrl = URL.createObjectURL;
-  const prevRevokeUrl = URL.revokeObjectURL;
   const storage = createMemoryStorage();
   globalThis.localStorage = storage;
 
@@ -554,34 +481,22 @@ test('per-provider API key isolation prevents key leakage across providers and c
     const restoredGemini = voice.saveConfig({ provider: 'gemini-live' });
     assert.equal(restoredGemini.apiKey, 'AIza-gemini-only');
 
-    // Switching to feiyu-local keeps apiKey empty and never sends Authorization header during speakText
-    const feiyuCfg = voice.saveConfig({ provider: 'feiyu-local', voiceName: 'gentle' });
-    assert.equal(feiyuCfg.apiKey, '');
+    // Switching to browser-speech keeps apiKey empty without erasing stored provider keys
+    const localCfg = voice.saveConfig({ provider: 'browser-speech' });
+    assert.equal(localCfg.apiKey, '');
+    assert.equal(localCfg.apiKeys['gemini-live'], 'AIza-gemini-only');
 
-    const observedHeaders = [];
-    t.mock.method(globalThis, 'fetch', async (_url, init) => {
-      observedHeaders.push(init?.headers || {});
-      return {
-        ok: true,
-        status: 200,
-        headers: { get: () => 'audio/wav' },
-        arrayBuffer: async () => new Uint8Array([82, 73, 70, 70]).buffer,
-      };
+    // Legacy removed provider payloads fall back cleanly to default preset endpoint/model/voiceName
+    const fallbackCfg = voice.normalizeConfig({
+      provider: 'removed-local-tts',
+      endpoint: 'http://127.0.0.1:9999/v1/audio/speech',
+      model: 'legacy-model',
+      voiceName: 'legacy-voice',
     });
-    URL.createObjectURL = () => 'blob:mock-feiyu-clean';
-    URL.revokeObjectURL = () => {};
-    globalThis.Audio = class MockAudio {
-      constructor() { this.volume = 1; }
-      play() {
-        queueMicrotask(() => { this.onplay?.(); this.onended?.(); });
-        return Promise.resolve();
-      }
-      pause() {}
-    };
-
-    await voice.speakText('窗外起风了。', { scope: 'sanctuary' });
-    assert.equal(observedHeaders.length, 1);
-    assert.equal(observedHeaders[0].Authorization, undefined);
+    assert.equal(fallbackCfg.provider, voice.DEFAULT_CONFIG.provider);
+    assert.equal(fallbackCfg.endpoint, voice.VOICE_PROVIDERS[voice.DEFAULT_CONFIG.provider].endpoint);
+    assert.equal(fallbackCfg.model, voice.VOICE_PROVIDERS[voice.DEFAULT_CONFIG.provider].model);
+    assert.equal(fallbackCfg.voiceName, voice.VOICE_PROVIDERS[voice.DEFAULT_CONFIG.provider].voiceName);
 
     const cleared = voice.clearCredentials();
     assert.equal(cleared.apiKey, '');
@@ -590,9 +505,6 @@ test('per-provider API key isolation prevents key leakage across providers and c
   } finally {
     voice.stopSpeaking();
     globalThis.localStorage = prevStorage;
-    globalThis.Audio = prevAudio;
-    URL.createObjectURL = prevCreateUrl;
-    URL.revokeObjectURL = prevRevokeUrl;
   }
 });
 

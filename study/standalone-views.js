@@ -598,11 +598,6 @@
     };
   }
 
-  function isLocalhostHost() {
-    const host = globalThis.location?.hostname ?? '';
-    return host === '' || host === '127.0.0.1' || host === 'localhost' || host === '::1';
-  }
-
   let chronicleTab = 'notes';
 
   async function renderChronicle(container, { showToast, restoreTabFocus = false } = {}) {
@@ -1234,11 +1229,9 @@
       const vForm = el('form', 'rose-form');
       const vRow1 = el('div', 'rose-form-row');
 
-      const showFeiyuLocal = isLocalhostHost() || voiceCfg.provider === 'feiyu-local';
       const vProvField = el('div', 'rose-field');
       const vProvSelect = Object.assign(el('select', 'rose-select'), { id: 'settings-voice-provider' });
       for (const [id, info] of Object.entries(voiceProviders)) {
-        if (id === 'feiyu-local' && !showFeiyuLocal) continue;
         const opt = el('option', '', info.label);
         opt.value = id;
         vProvSelect.append(opt);
@@ -1308,7 +1301,7 @@
           return res;
         }
       });
-      voiceModelPicker.setFetchVisible(voiceCfg.provider !== 'browser-speech' && voiceCfg.provider !== 'feiyu-local');
+      voiceModelPicker.setFetchVisible(voiceCfg.provider !== 'browser-speech');
       const vModelInput = voiceModelPicker.input;
       vModelField.append(Object.assign(el('label', '', '实时语音模型 ID'), { htmlFor: voiceModelPicker.trigger.id }), voiceModelPicker.element);
       vRow2.append(vEndField, vModelField);
@@ -1448,7 +1441,7 @@
         if (!vEndInput.value.trim() || vPresetEndpoints.has(vEndInput.value.trim())) vEndInput.value = preset.endpoint;
         const keepCustom = vModelInput.value.trim() && !vPresetModels.has(vModelInput.value.trim());
         voiceModelPicker.setOptions(preset.models || [{ id: preset.model, label: preset.model }], keepCustom ? vModelInput.value.trim() : preset.model);
-        voiceModelPicker.setFetchVisible(preset.id !== 'browser-speech' && preset.id !== 'feiyu-local');
+        voiceModelPicker.setFetchVisible(preset.id !== 'browser-speech');
         populateVoices(preset.id, preset.voiceName);
         vHintLine.textContent = preset.hint;
       };
